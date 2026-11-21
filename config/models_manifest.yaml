@@ -73,3 +73,29 @@ models:
         url: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained_v2/f0G48k.pth
         size: 75465569
         sha256: b5d51f589cc3632d4eae36a315b4179397695042edc01d15312e1bddc2b764a4
+
+  llvc:
+    title: "LLVC — conversion IA temps réel sur CPU (voix cible féminine)"
+    required: true
+    license: "MIT (code et poids, Koe AI) — voix cible : LibriSpeech locutrice 8312, CC BY 4.0"
+    license_url: "https://huggingface.co/KoeAI/llvc_models"
+    origin: "Sadov et al., « Low-latency Real-time Voice Conversion on CPU » (2023), Koe AI"
+    attribution: "LibriSpeech ASR corpus (Panayotov et al., 2015), CC BY 4.0"
+    files:
+      - path: base/llvc/G_500000.pth
+        url: https://huggingface.co/KoeAI/llvc_models/resolve/main/models/checkpoints/llvc/G_500000.pth
+        size: 39489146
+        sha256: cceb7ab9621f84d62d283725ae3281cacb04f762d6a088fe3e97c1a29d4b8c0e
+
+  rvc-voice-8312:
+    title: "Voix RVC affinée « LibriSpeech 8312 » 32 kHz (féminine, la plus naturelle)"
+    required: false
+    license: "MIT (Koe AI) — voix : LibriSpeech locutrice 8312, CC BY 4.0"
+    license_url: "https://huggingface.co/KoeAI/llvc_models"
+    origin: "Modèle RVC affiné publié par Koe AI avec LLVC"
+    attribution: "LibriSpeech ASR corpus (Panayotov et al., 2015), CC BY 4.0"
+    files:
+      - path: base/rvc_voices/f_8312_32k-325.pth
+        url: https://huggingface.co/KoeAI/llvc_models/resolve/main/models/rvc/f_8312_32k-325.pth
+        size: 56267516
+        sha256: 0b4e86d55db0a7db600fbcb9d2f2226731274ad90096d56bf7ba75f391815384

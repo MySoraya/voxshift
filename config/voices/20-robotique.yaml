@@ -1,0 +1,10 @@
+id: robotique
+name: Robotique
+category: Robotique
+description: >-
+  Voix de robot (sans IA) : hauteur constante, légère modulation métallique. Articulation conservée.
+engine: dsp
+params: {robot: true, formant_shift: 0.0, ring_mod_hz: 35.0}
+identity: none
+license: "VoxShift"
+tags: [temps-reel-cpu]

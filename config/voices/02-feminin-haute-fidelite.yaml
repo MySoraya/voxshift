@@ -1,0 +1,18 @@
+id: feminin-haute-fidelite
+name: Féminin haute fidélité — RVC
+category: Féminin
+description: >-
+  Modèle RVC v2 affiné (32 kHz) sur une locutrice anonyme de LibriSpeech, avec estimation de hauteur RMVPE :
+  le rendu le plus naturel (intonation, émotions). En temps réel, il exige un GPU ou le mode distant ;
+  sur ce type de portable, utilisez-le pour la préécoute et la conversion de fichiers.
+engine: rvc
+model: rvc-voice-8312
+params: {pitch_mode: target, target_f0_hz: 205, formant_shift: 0.0, speaker_id: 0}
+fallback:
+  engine: llvc
+  params: {chunk_factor: 3}
+  dsp_params: {pitch_mode: target, target_f0_hz: 205, formant_shift: 2.75}
+identity: anonymous-corpus
+license: "Poids MIT (Koe AI) — voix LibriSpeech 8312, CC BY 4.0"
+block_ms: 250
+tags: [gpu-recommande]

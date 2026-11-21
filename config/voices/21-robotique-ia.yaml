@@ -1,0 +1,16 @@
+id: robotique-ia
+name: Robotique — IA
+category: Robotique
+description: >-
+  Synthèse neuronale RVC à hauteur constante (110 Hz) : voix de robot très intelligible.
+  Temps réel avec GPU ou mode distant.
+engine: rvc
+model: rvc-base
+params: {speaker_id: 52, pitch_mode: target, target_f0_hz: 110, monotone: true, f0_interpolate_unvoiced: false}
+fallback:
+  engine: dsp
+  params: {robot: true, ring_mod_hz: 35.0}
+identity: anonymous-corpus
+license: "Poids MIT (projet RVC) — corpus VCTK, CC BY 4.0"
+block_ms: 250
+tags: [gpu-recommande]

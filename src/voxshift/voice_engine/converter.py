@@ -152,11 +152,17 @@ class VoiceConverter:
         fb = spec.fallback
         if fb is None:
             return
-        try:
-            eng = self.build(fb)
-        except Exception:
-            log.exception("Le moteur de repli a lui aussi échoué : voix originale")
+        eng = None
+        while fb is not None and eng is None:
+            try:
+                eng = self.build(fb)
+            except Exception:
+                log.exception("Le moteur de repli %s a échoué", fb.engine)
+                fb = fb.fallback
+        if eng is None:
+            log.error("Aucun moteur de repli disponible : voix originale")
             eng = PassthroughEngine(StreamSettings(self.sample_rate, 20))
+            fb = EngineSpec("passthrough", {}, {}, spec.profile_id, "Voix originale")
         with self._lock:
             old, self._engine = self._engine, eng
             self._spec = fb

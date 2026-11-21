@@ -105,7 +105,7 @@ class EngineRegistry:
 
 
 def build_default_registry() -> EngineRegistry:
-    """Moteurs intégrés : passthrough, dsp, rvc, remote."""
+    """Moteurs intégrés : passthrough, dsp, llvc, rvc, remote."""
     from voxshift.voice_engine.engines.dsp import DSPEngine, PassthroughEngine
 
     reg = EngineRegistry()
@@ -133,6 +133,21 @@ def build_default_registry() -> EngineRegistry:
 
         return RVCEngine.availability()
 
+    def llvc_factory(settings, params, context):
+        from voxshift.voice_engine.engines.llvc.engine import LLVCEngine
+
+        eng = LLVCEngine(settings, context["llvc_checkpoint"], context.get("llvc_sha256"),
+                         torch_threads=int(context.get("torch_threads", 0)))
+        eng.configure(params)
+        return eng
+
+    def llvc_availability():
+        try:
+            import torch  # noqa: F401
+        except Exception:
+            return EngineAvailability.unavailable("PyTorch n'est pas installé.", ["torch"])
+        return EngineAvailability.ok()
+
     def remote_factory(settings, params, context):
         from voxshift.voice_engine.engines.remote import RemoteEngine
 
@@ -151,6 +166,8 @@ def build_default_registry() -> EngineRegistry:
                             description="Décalage de hauteur et de formants par vocodeur de phase. Rapide, moins naturel."))
     reg.register(EngineInfo("rvc", "RVC v2 (IA)", True, rvc_factory, rvc_availability, default_block_ms=250,
                             description="Conversion vocale neuronale RVC (HuBERT + RMVPE + NSF-HiFiGAN)."))
+    reg.register(EngineInfo("llvc", "LLVC (IA temps réel)", True, llvc_factory, llvc_availability, default_block_ms=80,
+                            description="Conversion neuronale à faible latence conçue pour le CPU (une voix cible féminine)."))
     reg.register(EngineInfo("remote", "Serveur distant (IA)", True, remote_factory, remote_availability, default_block_ms=250,
                             description="Délègue l'inférence à un serveur VoxShift (GPU) que vous contrôlez."))
     return reg

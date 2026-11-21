@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voxshift"
+version = "0.1.0"
+description = "Transformation vocale en temps réel pour Linux (PipeWire/PulseAudio) avec micro virtuel"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.11",
+  "pyyaml>=6.0",
+  "psutil>=5.9",
+  "PySide6-Essentials>=6.6",
+  "torch>=2.2",
+]
+
+[project.optional-dependencies]
+onnx = ["onnxruntime>=1.17"]
+index = ["faiss-cpu>=1.7"]
+dev = ["pytest>=8", "pytest-qt>=4.4", "pytest-timeout>=2.3"]
+
+[project.scripts]
+voxshift-cli = "voxshift.app.cli:main"
+voxshift-server = "voxshift.remote.server:main"
+
+[project.gui-scripts]
+voxshift = "voxshift.app.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+timeout = 300
+markers = [
+  "pipewire: nécessite un serveur PipeWire/PulseAudio actif (crée un micro virtuel temporaire)",
+  "models: nécessite les modèles IA téléchargés",
+  "slow: test long (mesures de performance)",
+  "gui: test de l'interface graphique (QT_QPA_PLATFORM=offscreen)",
+]

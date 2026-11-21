@@ -1,0 +1,17 @@
+id: masculin-rvc
+name: Masculin naturel — RVC
+category: Masculin
+description: >-
+  Timbre masculin du générateur RVC v2 pré-entraîné (locuteur VCTK anonyme n° 28, choisi par analyse
+  spectrale comme l'un des timbres les plus sombres), hauteur cible 115 Hz, intonation conservée.
+  Temps réel avec GPU ou mode distant ; ici : préécoute et fichiers.
+engine: rvc
+model: rvc-base
+params: {speaker_id: 28, pitch_mode: target, target_f0_hz: 115, formant_shift: 0.0}
+fallback:
+  engine: dsp
+  params: {pitch_mode: target, target_f0_hz: 115, formant_shift: -2.5}
+identity: anonymous-corpus
+license: "Poids MIT (projet RVC) — corpus VCTK, CC BY 4.0"
+block_ms: 250
+tags: [gpu-recommande]

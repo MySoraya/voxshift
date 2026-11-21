@@ -62,8 +62,15 @@ def safe_torch_load(path: Path, expected_sha256: str | None = None) -> Any:
     import torch
 
     verify_file(path, expected_sha256)
+    import collections
+    import typing
+
+    # Liste blanche minimale : conteneurs de données sans comportement exécutable,
+    # présents dans certains modèles RVC exportés. Rien d'autre n'est autorisé.
+    safe = [typing.OrderedDict, collections.OrderedDict]
     try:
-        return torch.load(str(path), map_location="cpu", weights_only=True)
+        with torch.serialization.safe_globals(safe):
+            return torch.load(str(path), map_location="cpu", weights_only=True)
     except pickle.UnpicklingError as exc:
         raise ModelSecurityError(
             f"{Path(path).name} contient des objets non autorisés et a été refusé.",

@@ -1,0 +1,133 @@
+"""Service périphériques : inventaire, branchement à chaud, micro virtuel, fabriques de flux."""
+
+from __future__ import annotations
+
+import logging
+from typing import Callable
+
+from voxshift.app.config import VoxShiftConfig
+from voxshift.audio.devices import AudioDevice, DeviceManager, DeviceWatcher, ServerInfo
+from voxshift.audio.pactl import Pactl
+from voxshift.audio.pulse_simple import PulseCapture, PulsePlayback
+from voxshift.audio.virtual_microphone import VirtualMicrophone, VirtualMicStatus
+from voxshift.core.events import EventBus, EventType
+from voxshift.core.exceptions import AudioBackendError
+from voxshift.core.paths import Paths
+
+log = logging.getLogger(__name__)
+
+
+class DeviceService:
+    def __init__(self, paths: Paths, bus: EventBus, config_provider: Callable[[], VoxShiftConfig], pactl: Pactl | None = None):
+        self.bus = bus
+        self.config_provider = config_provider
+        self.pactl = pactl or Pactl()
+        self.devices = DeviceManager(self.pactl)
+        cfg = config_provider()
+        vm = cfg.virtual_mic
+        self.vmic = VirtualMicrophone(
+            paths.run_dir / "vmic_state.json", self.pactl, vm.sink_name, vm.source_name, vm.description,
+            cfg.audio.sample_rate, vm.channels,
+        )
+        self.watcher = DeviceWatcher(self.pactl, self._on_devices_changed)
+        self._known: set[str] = set()
+
+    # ----------------------------------------------------------- inventaire
+    def server(self) -> ServerInfo | None:
+        try:
+            return self.devices.server_info()
+        except AudioBackendError:
+            return None
+
+    def inputs(self) -> list[AudioDevice]:
+        return self.devices.inputs()
+
+    def outputs(self) -> list[AudioDevice]:
+        return self.devices.outputs()
+
+    def current_input(self) -> AudioDevice:
+        return self.devices.resolve_input(self.config_provider().audio.input_device)
+
+    def current_monitor_output(self) -> AudioDevice:
+        return self.devices.resolve_output(self.config_provider().audio.monitor_device)
+
+    # ----------------------------------------------------------- surveillance
+    def start_watching(self) -> None:
+        try:
+            self._known = {d.name for d in self.devices.inputs(True, True)} | {d.name for d in self.devices.outputs(True)}
+        except AudioBackendError:
+            self._known = set()
+        self.watcher.start()
+
+    def stop_watching(self) -> None:
+        self.watcher.stop()
+
+    def _on_devices_changed(self, events) -> None:
+        try:
+            now = {d.name for d in self.devices.inputs(True, True)} | {d.name for d in self.devices.outputs(True)}
+        except AudioBackendError:
+            return
+        added, removed = sorted(now - self._known), sorted(self._known - now)
+        self._known = now
+        if added or removed:
+            log.info("Périphériques modifiés : +%s −%s", added, removed)
+        self.bus.publish(EventType.DEVICES_CHANGED, added=added, removed=removed)
+        vm = self.config_provider().virtual_mic
+        if vm.source_name in removed or vm.sink_name in removed:
+            self.bus.publish(EventType.VMIC_CHANGED, exists=False, reason="supprimé par le serveur audio")
+
+    # ----------------------------------------------------------- micro virtuel
+    def vmic_status(self) -> VirtualMicStatus | None:
+        try:
+            return self.vmic.status()
+        except AudioBackendError:
+            return None
+
+    def create_vmic(self) -> VirtualMicStatus:
+        st = self.vmic.create(make_default=self.config_provider().virtual_mic.set_as_default)
+        self.bus.publish(EventType.VMIC_CHANGED, exists=st.exists, is_default=st.is_default)
+        return st
+
+    def remove_vmic(self) -> None:
+        self.vmic.remove()
+        self.bus.publish(EventType.VMIC_CHANGED, exists=False)
+
+    def verify_vmic(self) -> tuple[bool, str]:
+        return self.vmic.verify_signal_path()
+
+    # ------------------------------------------------------- fabriques de flux
+    def capture_factory(self, device_name: str | None = None):
+        cfg = self.config_provider()
+        sr = cfg.audio.sample_rate
+        frag = sr * cfg.audio.fragment_ms // 1000
+
+        def factory():
+            # Résolution à chaque (re)connexion : si le micro choisi a disparu,
+            # on bascule sur le micro par défaut (jamais sur le micro VoxShift).
+            name = device_name or self.devices.resolve_input(self.config_provider().audio.input_device).name
+            if name.startswith("voxshift_"):
+                raise AudioBackendError("Le micro VoxShift ne peut pas être sa propre source (boucle).")
+            return PulseCapture(name, sr, 1, frag, stream_name="VoxShift — micro")
+
+        return factory
+
+    def vmic_sink_factory(self):
+        cfg = self.config_provider()
+        sr = cfg.audio.sample_rate
+        name = cfg.virtual_mic.sink_name
+
+        def factory():
+            return PulsePlayback(name, sr, cfg.virtual_mic.channels if cfg.virtual_mic.channels == 1 else 1, 30,
+                                 stream_name="VoxShift — voix transformée")
+
+        return factory
+
+    def monitor_sink_factory(self, device_name: str | None = None):
+        cfg = self.config_provider()
+        sr = cfg.audio.sample_rate
+
+        def factory():
+            name = device_name or self.devices.resolve_output(self.config_provider().audio.monitor_device).name
+            return PulsePlayback(name, sr, 1, 60, stream_name="VoxShift — écoute de contrôle")
+
+        return factory

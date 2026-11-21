@@ -1,0 +1,15 @@
+id: naturel-feminin
+name: Féminin naturel — IA temps réel
+category: Féminin
+description: >-
+  Conversion neuronale LLVC vers une voix féminine (locutrice anonyme du corpus LibriSpeech).
+  Conçue pour le temps réel sur processeur : c'est la voix IA recommandée sur un ordinateur sans GPU.
+engine: llvc
+model: llvc
+params: {chunk_factor: 3, loudness_match: 0.8}
+fallback:
+  engine: dsp
+  params: {pitch_mode: target, target_f0_hz: 210, formant_shift: 2.75}
+identity: anonymous-corpus
+license: "Poids MIT (Koe AI) — voix cible LibriSpeech 8312, CC BY 4.0"
+tags: [temps-reel-cpu]

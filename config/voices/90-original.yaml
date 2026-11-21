@@ -1,0 +1,8 @@
+id: original
+name: Voix originale
+category: Original
+description: Aucune transformation (utile pour tester le micro virtuel).
+engine: passthrough
+identity: self
+license: "VoxShift"
+tags: [temps-reel-cpu]

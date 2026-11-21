@@ -80,8 +80,12 @@ def detect_hardware() -> InferenceHardware:
 
 
 def recommended_torch_threads(hw: InferenceHardware) -> int:
-    """Laisse un cœur logique au thread audio et à l'interface."""
-    return max(1, min(hw.physical_cores, hw.cpu_threads - 1))
+    """Laisse un cœur physique libre pour l'audio, l'interface et le navigateur (appel WebRTC).
+
+    Mesuré sur Ryzen 5 7520U : LLVC est plus rapide avec 3 threads qu'avec 4 ou 8
+    (l'hyper-threading dégrade fortement les convolutions).
+    """
+    return max(1, min(hw.physical_cores - 1, hw.cpu_threads - 1)) if hw.physical_cores > 1 else 1
 
 
 def configure_torch(threads: int = 0) -> int:

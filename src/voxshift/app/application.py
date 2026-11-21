@@ -1,0 +1,169 @@
+"""Racine de composition : assemble services, moteur et pipeline.
+
+Utilisée à l'identique par l'interface graphique et la CLI.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import threading
+from pathlib import Path
+
+import numpy as np
+
+from voxshift.app.config import ConfigStore, VoxShiftConfig
+from voxshift.audio.audio_pipeline import AudioPipeline, PipelineOptions
+from voxshift.core.events import EventBus, EventType
+from voxshift.core.exceptions import PrivacyError, VoxShiftError
+from voxshift.core.paths import Paths, get_paths
+from voxshift.services.device_service import DeviceService
+from voxshift.services.performance_service import PerformanceMonitor
+from voxshift.services.voice_service import VoiceProfile, VoiceService
+from voxshift.voice_engine.converter import EngineSpec, VoiceConverter
+from voxshift.voice_engine.model_manager import ModelManager
+from voxshift.voice_engine.registry import build_default_registry
+
+log = logging.getLogger(__name__)
+
+
+class VoxShiftApplication:
+    def __init__(self, paths: Paths | None = None):
+        self.paths = (paths or get_paths()).ensure()
+        self.bus = EventBus()
+        self.store = ConfigStore(self.paths.default_config, self.paths.user_config)
+        self.registry = build_default_registry()
+        self.registry.load_entry_points()
+        self.registry.load_plugins_dir(self.paths.plugins_dir)
+        self.models = ModelManager(self.paths.models_manifest, self.paths.models_dir)
+        self.devices = DeviceService(self.paths, self.bus, self.config_provider)
+        self.voices = VoiceService(self.paths.builtin_voices_dir, self.paths.user_voices_dir, self.models, self.bus, self.config_provider)
+        cfg = self.config
+        self.converter = VoiceConverter(self.registry, self.bus, cfg.audio.sample_rate, cfg.engine.crossfade_ms,
+                                        cfg.engine.extra_context_ms, cfg.engine.auto_fallback)
+        self.pipeline = AudioPipeline(self.converter, self.bus, self._pipeline_options())
+        self.perf = PerformanceMonitor()
+        self.current_profile: VoiceProfile | None = None
+        self._torch_configured = False
+        self._lock = threading.RLock()
+        self._write_pid()
+
+    # --------------------------------------------------------------- config
+    @property
+    def config(self) -> VoxShiftConfig:
+        return self.store.config
+
+    def config_provider(self) -> VoxShiftConfig:
+        return self.store.config
+
+    def update_config(self, section: str, **values) -> None:
+        self.store.update(section, **values)
+        self.bus.publish(EventType.CONFIG_CHANGED, section=section, values=values)
+        if section == "audio":
+            self.pipeline.set_options(**{k: v for k, v in values.items() if hasattr(self.pipeline.opt, k)})
+        if section == "engine":
+            self.converter.auto_fallback = self.config.engine.auto_fallback
+
+    def _pipeline_options(self) -> PipelineOptions:
+        a = self.config.audio
+        return PipelineOptions(
+            sample_rate=a.sample_rate, fragment=a.sample_rate * a.fragment_ms // 1000,
+            input_gain_db=a.input_gain_db, output_gain_db=a.output_gain_db, monitor_gain_db=a.monitor_gain_db,
+            highpass_hz=a.highpass_hz, noise_gate_db=a.noise_gate_db, safety_ms=a.safety_ms, reconnect=a.reconnect,
+        )
+
+    # ---------------------------------------------------------------- voix
+    def _ensure_torch(self) -> None:
+        if not self._torch_configured:
+            try:
+                from voxshift.voice_engine.inference import configure_torch
+
+                configure_torch(self.config.engine.torch_threads)
+            except Exception:
+                log.warning("PyTorch indisponible : seuls les moteurs non-IA fonctionneront")
+            self._torch_configured = True
+
+    def select_voice(self, profile_id: str, blocking: bool = False, on_done=None) -> VoiceProfile:
+        prof = self.voices.get(profile_id)
+        spec = self.voices.engine_spec(prof)  # lève ConsentRequiredError si besoin
+        if spec.engine == "remote" and not self.config.privacy.allow_remote_audio:
+            raise PrivacyError("L'envoi de votre voix vers un serveur distant n'est pas autorisé.",
+                               hint="Paramètres > Confidentialité : autorisez explicitement le mode distant.")
+        if spec.engine in ("rvc", "llvc"):
+            self._ensure_torch()
+        self.current_profile = prof
+        self.converter.load(spec, on_done=on_done, blocking=blocking)
+        self.bus.publish(EventType.VOICE_SELECTED, profile=prof.id, name=prof.name, engine=spec.engine)
+        return prof
+
+    def build_engine(self, spec: EngineSpec):
+        if spec.engine in ("rvc", "llvc"):
+            self._ensure_torch()
+        return self.converter.build(spec)
+
+    def preview(self, profile_id: str, audio: np.ndarray) -> np.ndarray:
+        prof = self.voices.get(profile_id)
+        return self.voices.render_preview(prof, audio, self.build_engine, self.config.audio.sample_rate)
+
+    # ------------------------------------------------------------ traitement
+    def start_processing(self, monitor: bool = False, create_vmic: bool | None = None) -> None:
+        """Démarre micro → moteur → micro virtuel (et écoute de contrôle en option)."""
+        with self._lock:
+            cfg = self.config
+            want_vmic = cfg.virtual_mic.create_on_start if create_vmic is None else create_vmic
+            if want_vmic:
+                self.devices.create_vmic()
+            if self.current_profile is None and self.converter.spec is None:
+                try:
+                    self.select_voice(cfg.engine.default_profile, blocking=True)
+                except VoxShiftError as exc:
+                    log.warning("Voix par défaut indisponible : %s", exc.message)
+            self.pipeline.opt = self._pipeline_options()
+            self.pipeline.start(
+                self.devices.capture_factory(),
+                self.devices.vmic_sink_factory() if want_vmic else None,
+                self.devices.monitor_sink_factory() if monitor else None,
+            )
+            self.perf.start()
+
+    def stop_processing(self) -> None:
+        with self._lock:
+            self.pipeline.stop()
+
+    def set_monitor(self, enabled: bool, source: str = "processed") -> None:
+        self.pipeline.set_monitor(self.devices.monitor_sink_factory() if enabled else None, source)
+
+    def shutdown(self) -> None:
+        """Arrêt propre : flux, surveillance, micro virtuel (selon la configuration)."""
+        log.info("Arrêt de VoxShift")
+        try:
+            self.pipeline.stop()
+        except Exception:
+            log.exception("Arrêt du pipeline")
+        self.perf.stop()
+        self.devices.stop_watching()
+        if self.config.virtual_mic.remove_on_exit:
+            try:
+                self.devices.remove_vmic()
+            except Exception:
+                log.exception("Suppression du micro virtuel")
+        self.converter.close()
+        self._remove_pid()
+
+    # ------------------------------------------------------------------ pid
+    @property
+    def pid_file(self) -> Path:
+        return self.paths.run_dir / "voxshift.pid"
+
+    def _write_pid(self) -> None:
+        try:
+            self.pid_file.write_text(str(os.getpid()))
+        except OSError:
+            pass
+
+    def _remove_pid(self) -> None:
+        try:
+            if self.pid_file.read_text().strip() == str(os.getpid()):
+                self.pid_file.unlink()
+        except OSError:
+            pass

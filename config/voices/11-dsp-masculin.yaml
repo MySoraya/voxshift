@@ -1,0 +1,10 @@
+id: dsp-masculin
+name: Masculin — DSP léger
+category: Masculin
+description: >-
+  Traitement du signal (sans IA) : hauteur portée vers 115 Hz et formants abaissés (−2,5 demi-tons).
+engine: dsp
+params: {pitch_mode: target, target_f0_hz: 115, formant_shift: -2.5}
+identity: none
+license: "VoxShift"
+tags: [temps-reel-cpu]

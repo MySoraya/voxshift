@@ -64,7 +64,10 @@ def load_synthesizer(path: Path, sha256: str | None = None) -> LoadedSynthesizer
         source = "voice"
     elif "model" in cpt:
         state = cpt["model"]
-        kernel = int(state["dec.ups.0.weight"].shape[-1])
+        w = state.get("dec.ups.0.weight", state.get("dec.ups.0.weight_v"))
+        if w is None:
+            w = state.get("dec.ups.0.parametrizations.weight.original1")
+        kernel = int(w.shape[-1])
         sr = _KERNEL_TO_SR.get(kernel)
         if sr is None:
             raise ModelError(f"Impossible de déduire la fréquence du générateur pré-entraîné {Path(path).name}")

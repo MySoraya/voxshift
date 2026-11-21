@@ -1,0 +1,11 @@
+id: dsp-feminin
+name: Féminin — DSP léger
+category: Féminin
+description: >-
+  Traitement du signal (sans IA) : hauteur portée vers 210 Hz et formants relevés (+2,75 demi-tons).
+  Très faible latence, rendu moins naturel qu'avec l'IA.
+engine: dsp
+params: {pitch_mode: target, target_f0_hz: 210, formant_shift: 2.75}
+identity: none
+license: "VoxShift"
+tags: [temps-reel-cpu]
