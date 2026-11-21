@@ -80,3 +80,27 @@ def write_wav(path: Path, audio: np.ndarray, sr: int) -> None:
         w.setsampwidth(2)
         w.setframerate(int(sr))
         w.writeframes(pcm.tobytes())
+
+
+def export_audio(path: Path, audio: np.ndarray, sr: int) -> Path:
+    """WAV directement ; .ogg/.opus (Opus, idéal pour WhatsApp), .mp3, .m4a via ffmpeg."""
+    import shutil
+    import subprocess
+    import tempfile
+
+    path = Path(path)
+    if path.suffix.lower() == ".wav":
+        write_wav(path, audio, sr)
+        return path
+    ff = shutil.which("ffmpeg")
+    if not ff:
+        raise ValueError("ffmpeg est nécessaire pour ce format (sudo apt install ffmpeg) ; choisissez .wav")
+    codec = {".ogg": ["-c:a", "libopus", "-b:a", "48k"], ".opus": ["-c:a", "libopus", "-b:a", "48k"],
+             ".mp3": ["-c:a", "libmp3lame", "-q:a", "3"], ".m4a": ["-c:a", "aac", "-b:a", "96k"]}.get(path.suffix.lower())
+    if codec is None:
+        raise ValueError(f"Format non pris en charge : {path.suffix}")
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td) / "a.wav"
+        write_wav(tmp, audio, sr)
+        subprocess.run([ff, "-y", "-loglevel", "error", "-i", str(tmp), *codec, str(path)], check=True, timeout=120)
+    return path

@@ -37,6 +37,7 @@ class EngineInfo:
     default_block_ms: int = 250
     description: str = ""
     origin: str = "builtin"
+    realtime: bool = True  # False : moteur utilisable seulement hors ligne (fichiers)
 
 
 class EngineRegistry:
@@ -168,6 +169,15 @@ def build_default_registry() -> EngineRegistry:
                             description="Conversion vocale neuronale RVC (HuBERT + RMVPE + NSF-HiFiGAN)."))
     reg.register(EngineInfo("llvc", "LLVC (IA temps réel)", True, llvc_factory, llvc_availability, default_block_ms=80,
                             description="Conversion neuronale à faible latence conçue pour le CPU (une voix cible féminine)."))
+    def openvoice_factory(settings, params, context):
+        from voxshift.core.exceptions import EngineUnavailableError
+
+        raise EngineUnavailableError("Les voix clonées ne fonctionnent qu'en conversion de fichiers sur cet ordinateur.",
+                                     hint="Bibliothèque vocale > « Convertir… », ou voxshift-cli clone convert.")
+
+    reg.register(EngineInfo("openvoice", "OpenVoice V2 (IA, fichiers)", True, openvoice_factory, EngineAvailability.ok,
+                            default_block_ms=1000, realtime=False,
+                            description="Clonage de timbre sans entraînement à partir d'un court extrait (consentement requis)."))
     reg.register(EngineInfo("remote", "Serveur distant (IA)", True, remote_factory, remote_availability, default_block_ms=250,
                             description="Délègue l'inférence à un serveur VoxShift (GPU) que vous contrôlez."))
     return reg

@@ -103,6 +103,9 @@ class VoxShiftApplication:
 
     def preview(self, profile_id: str, audio: np.ndarray) -> np.ndarray:
         prof = self.voices.get(profile_id)
+        if prof.engine == "openvoice":
+            self._ensure_torch()
+            return self.voices.clone_convert(prof, audio, self.config.audio.sample_rate)
         return self.voices.render_preview(prof, audio, self.build_engine, self.config.audio.sample_rate)
 
     # ------------------------------------------------------------ traitement

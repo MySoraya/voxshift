@@ -349,6 +349,52 @@ def cmd_import_voice(args) -> int:
     return 0
 
 
+def _record(app, seconds: float) -> np.ndarray:
+    from voxshift.audio.pulse_simple import PulseCapture
+
+    dev = app.devices.current_input()
+    print(f"Enregistrement de {seconds:.0f} s sur « {dev.description} »… parlez maintenant.")
+    chunks = []
+    with PulseCapture(dev.name, 48000, 1, 480, stream_name="VoxShift — enregistrement") as cap:
+        for _ in range(int(seconds * 100)):
+            chunks.append(cap.read(480))
+    print("Enregistrement terminé (gardé en mémoire uniquement).")
+    return np.concatenate(chunks)
+
+
+def cmd_clone(args) -> int:
+    """Voix clonée sans entraînement (OpenVoice V2) : création puis conversion d'enregistrements."""
+    from voxshift.audio.audio_io import export_audio, read_wav
+    from voxshift.services.voice_service import Consent
+
+    app = _app()
+    app._ensure_torch()
+    if args.action == "create":
+        if args.reference:
+            ref, _ = read_wav(Path(args.reference), 48000)
+        else:
+            ref = _record(app, args.record)
+        consent = None
+        if args.identity == "real-person":
+            consent = Consent(subject_name=args.subject or "", granted_on=args.consent_date or "",
+                              scope=args.scope or "", declared_by=args.declared_by or "", evidence_file=args.evidence)
+        prof = app.voices.create_cloned_voice(args.name, ref, 48000, consent, args.identity)
+        del ref
+        print(f"Voix clonée créée : {prof.id} (seule l'empreinte vocale est enregistrée)")
+        return 0
+    prof = app.voices.get(args.voice)
+    if args.input:
+        x, _ = read_wav(Path(args.input), 48000)
+    else:
+        x = _record(app, args.record)
+    t0 = time.perf_counter()
+    y = app.voices.clone_convert(prof, x, 48000, progress=lambda f: print(f"\r  conversion {f*100:5.1f} %", end=""))
+    print()
+    out = export_audio(Path(args.output), y, 48000)
+    print(f"{len(x)/48000:.1f} s converties en {time.perf_counter()-t0:.1f} s → {out}")
+    return 0
+
+
 def cmd_stop(args) -> int:
     pid_file = get_paths().run_dir / "voxshift.pid"
     try:
@@ -438,6 +484,28 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--declared-by")
     p.add_argument("--evidence", help="justificatif de consentement (PDF, image…)")
     p.set_defaults(fn=cmd_import_voice)
+
+    p = sub.add_parser("clone", help="voix clonée (sans entraînement) : create | convert")
+    csub = p.add_subparsers(dest="action", required=True)
+    c = csub.add_parser("create", help="créer une voix clonée à partir d'un extrait (≥ 5 s, idéalement 30 s)")
+    c.add_argument("--name", required=True)
+    g = c.add_mutually_exclusive_group(required=True)
+    g.add_argument("--reference", help="fichier WAV de la personne")
+    g.add_argument("--record", type=float, help="enregistrer N secondes au micro")
+    c.add_argument("--identity", choices=["real-person", "self"], default="real-person")
+    c.add_argument("--subject", help="nom de la personne")
+    c.add_argument("--consent-date", help="AAAA-MM-JJ")
+    c.add_argument("--scope", help="usage autorisé")
+    c.add_argument("--declared-by")
+    c.add_argument("--evidence", help="justificatif (capture du message d'accord, PDF…)")
+    c.set_defaults(fn=cmd_clone)
+    v = csub.add_parser("convert", help="convertir un enregistrement dans une voix clonée")
+    v.add_argument("--voice", required=True)
+    g = v.add_mutually_exclusive_group(required=True)
+    g.add_argument("--input", help="WAV à convertir")
+    g.add_argument("--record", type=float, help="enregistrer N secondes au micro")
+    v.add_argument("output", help="fichier de sortie (.wav, .ogg pour WhatsApp, .mp3)")
+    v.set_defaults(fn=cmd_clone)
 
     sub.add_parser("stop", help="arrêter l'instance en cours").set_defaults(fn=cmd_stop)
     return ap

@@ -20,14 +20,15 @@ class _Relay(QObject):
 
 
 class VoiceCard(QFrame):
-    def __init__(self, page: "VoiceLibraryPage", prof, available: bool, why: str, is_ai: bool, selected: bool):
+    def __init__(self, page: "VoiceLibraryPage", prof, available: bool, why: str, is_ai: bool, selected: bool,
+                 realtime: bool = True):
         super().__init__()
         self.setObjectName("card")
         lay = QVBoxLayout(self)
         lay.setContentsMargins(14, 12, 14, 12)
         top = QHBoxLayout()
         name = QLabel(f"<b>{prof.name}</b>")
-        badge = QLabel("IA" if is_ai else "DSP")
+        badge = QLabel(("IA" if is_ai else "DSP") + ("" if realtime else " · fichiers"))
         badge.setStyleSheet("padding:2px 8px;border-radius:8px;background:%s;color:white;font-weight:600;"
                             % ("#5b6cff" if is_ai else "#6b7394"))
         badge.setToolTip("Conversion par réseau de neurones (RVC)" if is_ai else "Traitement du signal classique, sans IA")
@@ -52,12 +53,20 @@ class VoiceCard(QFrame):
         self.b_prev = QPushButton("▶ Préécouter")
         self.b_prev.setEnabled(available)
         self.b_prev.clicked.connect(lambda: page.preview(prof.id, self.b_prev))
-        b_sel = QPushButton("Sélectionner")
-        b_sel.setObjectName("primary")
-        b_sel.setEnabled(available and not selected)
-        b_sel.clicked.connect(lambda: page.select(prof.id))
         btns.addWidget(self.b_prev)
-        btns.addWidget(b_sel)
+        if realtime:
+            b_sel = QPushButton("Sélectionner")
+            b_sel.setObjectName("primary")
+            b_sel.setEnabled(available and not selected)
+            b_sel.clicked.connect(lambda: page.select(prof.id))
+            btns.addWidget(b_sel)
+        else:
+            b_conv = QPushButton("Convertir un enregistrement…")
+            b_conv.setObjectName("primary")
+            b_conv.setEnabled(available)
+            b_conv.setToolTip("Sur cet ordinateur, cette voix ne peut pas servir en appel direct (calcul trop lent, mesuré).")
+            b_conv.clicked.connect(lambda: page.convert_dialog(prof))
+            btns.addWidget(b_conv)
         if not prof.builtin:
             b_del = QPushButton("Supprimer")
             b_del.clicked.connect(lambda: page.delete(prof.id))
@@ -174,9 +183,13 @@ class VoiceLibraryPage(QWidget):
         self.filter.currentIndexChanged.connect(self.refresh)
         b_import = QPushButton("Importer un modèle RVC…")
         b_import.clicked.connect(self.import_model)
+        b_clone = QPushButton("Cloner une voix…")
+        b_clone.setObjectName("primary")
+        b_clone.clicked.connect(self.clone_dialog)
         top.addWidget(QLabel("Catégorie"))
         top.addWidget(self.filter)
         top.addWidget(b_import)
+        top.addWidget(b_clone)
         root.addLayout(top)
         root.addWidget(muted("Préécoute : un extrait de démonstration (ou votre enregistrement du Studio) est transformé "
                              "avec le même moteur que pendant un appel, puis joué sur la sortie d'écoute."))
@@ -227,7 +240,8 @@ class VoiceLibraryPage(QWidget):
         for prof in self.app.voices.list(self.filter.currentData()):
             ok, why = self.app.voices.model_available(prof)
             info = self.app.registry.get(prof.engine)
-            self.list_lay.addWidget(VoiceCard(self, prof, ok, why, bool(info and info.is_ai), prof.id == cur))
+            self.list_lay.addWidget(VoiceCard(self, prof, ok, why, bool(info and info.is_ai), prof.id == cur,
+                                              bool(info.realtime) if info else True))
         self.list_lay.addStretch(1)
         missing = [s for s in self.app.models.all_status() if s.entry.required and not s.installed]
         if missing:
@@ -298,6 +312,16 @@ class VoiceLibraryPage(QWidget):
         run_async(lambda: self.app.voices.import_rvc_model(name, cat, desc, pth, consent, identity, idx),
                   lambda p: QMessageBox.information(self, "Import", f"Voix « {p.name} » importée."),
                   lambda e: QMessageBox.warning(self, "Import refusé", error_text(e)))
+
+    def clone_dialog(self) -> None:
+        from voxshift.ui.voice_library.clone_dialogs import CloneDialog
+
+        CloneDialog(self.app, self).exec()
+
+    def convert_dialog(self, prof) -> None:
+        from voxshift.ui.voice_library.clone_dialogs import ConvertDialog
+
+        ConvertDialog(self.app, self.ctrl, prof, self).exec()
 
     def download_models(self) -> None:
         ids = [m for m, e in self.app.models.entries.items() if e.required]

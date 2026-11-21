@@ -99,3 +99,19 @@ models:
         url: https://huggingface.co/KoeAI/llvc_models/resolve/main/models/rvc/f_8312_32k-325.pth
         size: 56267516
         sha256: 0b4e86d55db0a7db600fbcb9d2f2226731274ad90096d56bf7ba75f391815384
+
+  openvoice-v2:
+    title: "OpenVoice V2 — clonage de timbre sans entraînement (conversion de fichiers)"
+    required: true
+    license: "MIT (MyShell.ai)"
+    license_url: "https://huggingface.co/myshell-ai/OpenVoiceV2"
+    origin: "Qin et al., « OpenVoice: Versatile Instant Voice Cloning » (2023), MyShell / MIT"
+    files:
+      - path: base/openvoice_v2/config.json
+        url: https://huggingface.co/myshell-ai/OpenVoiceV2/resolve/main/converter/config.json
+        size: 838
+        sha256: null
+      - path: base/openvoice_v2/checkpoint.pth
+        url: https://huggingface.co/myshell-ai/OpenVoiceV2/resolve/main/converter/checkpoint.pth
+        size: 131320490
+        sha256: 9652c27e92b6b2a91632590ac9962ef7ae2b712e5c5b7f4c34ec55ee2b37ab9e

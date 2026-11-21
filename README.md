@@ -31,4 +31,20 @@ Les voix RVC sont les plus naturelles mais exigent un GPU (ou le mode distant `v
 ici elles servent à la préécoute et à la conversion de fichiers (`voxshift-cli convert`). Si une voix RVC est activée
 en direct, VoxShift détecte la surcharge et bascule automatiquement (et visiblement) sur LLVC puis DSP.
 
-Voir `DEVELOPMENT_STATUS.md` pour l'état détaillé, les limites et la suite.
+## Cloner une voix (avec consentement)
+Bibliothèque vocale → **Cloner une voix…** : la personne parle ~30 s au micro, vous remplissez la fiche de
+consentement, VoxShift ne garde que son empreinte vocale (256 nombres). Ensuite **Convertir un enregistrement…**
+transforme vos messages dans sa voix (export `.ogg` pour WhatsApp). Sur cet ordinateur sans GPU, une voix clonée
+sert aux fichiers et messages, **pas aux appels en direct** (calcul 1 à 1,5× trop lent en flux, mesuré).
+
+## Documentation
+* [Guide utilisateur](docs/USER_GUIDE.md) · [WhatsApp Web et limites Linux](docs/WHATSAPP_WEB.md)
+* [Architecture technique](docs/ARCHITECTURE.md) · [Performances mesurées](docs/PERFORMANCE.md)
+* [Modèles, évaluation et licences](docs/MODELS_AND_LICENSES.md) · [Code tiers](THIRD_PARTY_NOTICES.md)
+* [État du développement](DEVELOPMENT_STATUS.md)
+
+## Tests
+```bash
+.venv/bin/python -m pytest                          # 55 tests (unitaires, audio, IA, interface)
+VOXSHIFT_TEST_PIPEWIRE=1 .venv/bin/python -m pytest tests/integration/test_pipewire.py   # micro virtuel réel (temporaire)
+```
