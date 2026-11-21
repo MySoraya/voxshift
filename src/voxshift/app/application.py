@@ -128,9 +128,20 @@ class VoxShiftApplication:
                 self.devices.monitor_sink_factory() if monitor else None,
             )
             self.perf.start()
+            self._start_routing_guard()
+
+    def _start_routing_guard(self) -> None:
+        def loop():
+            while self.pipeline.running and not self._guard_stop.wait(2.0):
+                self.devices.enforce_capture_routing()
+
+        self._guard_stop = threading.Event()
+        threading.Thread(target=loop, name="routing-guard", daemon=True).start()
 
     def stop_processing(self) -> None:
         with self._lock:
+            if hasattr(self, "_guard_stop"):
+                self._guard_stop.set()
             self.pipeline.stop()
 
     def set_monitor(self, enabled: bool, source: str = "processed") -> None:

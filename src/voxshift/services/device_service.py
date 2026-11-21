@@ -95,6 +95,34 @@ class DeviceService:
     def verify_vmic(self) -> tuple[bool, str]:
         return self.vmic.verify_signal_path()
 
+    # ------------------------------------------------------ garde anti-boucle
+    CAPTURE_STREAM_NAME = "VoxShift — micro"
+
+    def enforce_capture_routing(self) -> bool:
+        """Remet le flux de capture de VoxShift sur le micro physique s'il a été déplacé.
+
+        Constaté sur PipeWire 1.0.5 / WirePlumber : quand « VoxShift Microphone » devient le micro par
+        défaut, le gestionnaire de session déplace aussi la capture de VoxShift vers lui — VoxShift
+        s'écouterait alors lui-même (boucle, plus aucune voix). Renvoie True si une correction a eu lieu.
+        """
+        try:
+            target = self.current_input()
+            sources = {int(s["index"]): s.get("name", "") for s in self.pactl.sources()}
+            fixed = False
+            for so in self.pactl.source_outputs():
+                props = so.get("properties", {})
+                if props.get("media.name") != self.CAPTURE_STREAM_NAME:
+                    continue
+                cur = sources.get(int(so.get("source", -1) or -1), "")
+                if cur and cur != target.name:
+                    self.pactl.move_source_output(int(so["index"]), target.name)
+                    log.warning("Capture VoxShift déplacée par le système vers %s : remise sur %s", cur, target.name)
+                    fixed = True
+            return fixed
+        except (AudioBackendError, ValueError, KeyError) as exc:
+            log.debug("Vérification du routage impossible : %s", exc)
+            return False
+
     # ------------------------------------------------------- fabriques de flux
     def capture_factory(self, device_name: str | None = None):
         cfg = self.config_provider()
@@ -107,7 +135,7 @@ class DeviceService:
             name = device_name or self.devices.resolve_input(self.config_provider().audio.input_device).name
             if name.startswith("voxshift_"):
                 raise AudioBackendError("Le micro VoxShift ne peut pas être sa propre source (boucle).")
-            return PulseCapture(name, sr, 1, frag, stream_name="VoxShift — micro")
+            return PulseCapture(name, sr, 1, frag, stream_name=self.CAPTURE_STREAM_NAME)
 
         return factory
 

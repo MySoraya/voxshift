@@ -185,3 +185,22 @@ def test_vmic_cleans_orphan_modules(tmp_path):
     fp.load_module("module-null-sink", "sink_name=voxshift_sink")  # reste d'un plantage
     VirtualMicrophone(tmp_path / "s.json", fp).remove()
     assert not fp.mods
+
+
+def test_capture_moved_onto_virtual_mic_is_put_back(home):
+    """Régression constatée sur PipeWire réel : le système déplace la capture vers voxshift_mic (boucle)."""
+    from voxshift.app.config import VoxShiftConfig
+    from voxshift.core.events import EventBus
+    from voxshift.core.paths import get_paths
+    from voxshift.services.device_service import DeviceService
+
+    fp = FakePactl()
+    VirtualMicrophone(home / "s.json", fp).create()
+    fp.base_sources.append({"kind": "source", "index": 901, "name": "voxshift_mic", "monitor_of_sink": "n/a", "properties": {}, "ports": {}})
+    moved = []
+    fp.source_outputs = lambda: [{"index": 77, "source": "901", "properties": {"media.name": "VoxShift — micro"}},
+                                 {"index": 78, "source": "901", "properties": {"media.name": "Chrome"}}]
+    fp.move_source_output = lambda i, name: moved.append((i, name))
+    ds = DeviceService(get_paths(), EventBus(), lambda: VoxShiftConfig(), pactl=fp)
+    assert ds.enforce_capture_routing() is True
+    assert moved == [(77, "alsa_input.pci.analog-stereo")]  # seule la capture de VoxShift est corrigée, pas Chrome

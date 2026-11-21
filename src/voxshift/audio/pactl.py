@@ -67,6 +67,12 @@ class Pactl:
     def modules(self) -> list[dict[str, Any]]:
         return parse_list(self.run("list", "modules"))
 
+    def source_outputs(self) -> list[dict[str, Any]]:
+        return parse_list(self.run("list", "source-outputs"))
+
+    def move_source_output(self, index: int, source: str) -> None:
+        self.run("move-source-output", str(index), source)
+
     def modules_short(self) -> list[dict[str, Any]]:
         """``pactl list short modules`` : identifiant, nom, arguments (une ligne par module)."""
         out = []
