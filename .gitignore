@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+models/base/
+models/voices/
+*.part
+logs/*
+!logs/.gitkeep
+run/
+config/user.yaml
+assets/samples/*.wav
+!assets/samples/README.md
+.coverage
+dist/
+build/

@@ -1,0 +1,59 @@
+# Configuration par défaut de VoxShift (ne pas modifier : vos réglages vont dans config/user.yaml,
+# écrit automatiquement par l'interface ou la CLI).
+
+audio:
+  input_device: null          # null = micro par défaut du système (jamais le micro VoxShift)
+  monitor_device: null        # sortie pour s'écouter (casque recommandé) ; null = sortie par défaut
+  sample_rate: 48000          # fréquence interne du pipeline (le serveur audio convertit si besoin)
+  fragment_ms: 10
+  input_gain_db: 0.0
+  output_gain_db: 0.0
+  monitor_gain_db: -6.0
+  highpass_hz: 70.0
+  noise_gate_db: -55.0        # en dessous : silence (évite que l'IA « invente » du bruit)
+  safety_ms: 60               # marge anti-coupure du tampon de sortie (adaptative)
+  reconnect: true
+
+virtual_mic:
+  sink_name: voxshift_sink
+  source_name: voxshift_mic
+  description: VoxShift Microphone
+  channels: 1
+  create_on_start: true       # crée le micro virtuel au démarrage du traitement
+  remove_on_exit: true        # le supprime à la fermeture et restaure la configuration audio
+  set_as_default: false       # ne change pas le micro par défaut du système
+
+engine:
+  mode: local                 # local | remote
+  default_profile: naturel-feminin
+  block_ms: null              # null = valeur conseillée par le moteur (RVC : 250 ms, DSP : 40 ms)
+  crossfade_ms: 50
+  extra_context_ms: 1000      # contexte audio donné à l'IA (plus = plus naturel, plus coûteux)
+  torch_threads: 0            # 0 = automatique
+  f0_method: rmvpe            # rmvpe (fidèle) | yin (sans modèle)
+  rms_mix_rate: 0.25          # 0 = suit l'intensité de votre voix, 1 = intensité du modèle
+  silence_threshold_db: -50.0
+  auto_fallback: true         # bascule sur le moteur DSP si l'IA ne tient pas le temps réel
+  rvc_model: rvc-base-40k     # générateur des voix intégrées (rvc-base-32k plus léger, -48k plus fidèle)
+
+remote:
+  host: 127.0.0.1
+  port: 8765
+  token: ""
+  use_tls: false
+  ca_file: ""
+  timeout_ms: 1500
+
+privacy:
+  allow_remote_audio: false   # l'audio ne quitte jamais la machine sans votre accord explicite
+  show_activation_warning: true
+
+calibration:
+  user_f0_hz: null            # hauteur moyenne de votre voix (mesurée dans le Studio)
+
+ui:
+  theme: dark
+  start_minimized: false
+
+logging:
+  level: INFO

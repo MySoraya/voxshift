@@ -1,0 +1,75 @@
+# Manifeste des modèles téléchargeables par VoxShift.
+# Chaque fichier est vérifié par SHA-256 après téléchargement et avant chaque chargement.
+# Licences vérifiées le 2026-11-21 (fiche Hugging Face lj1995/VoiceConversionWebUI : MIT).
+
+models:
+  hubert-base:
+    title: "HuBERT base (extracteur de contenu RVC)"
+    required: true
+    license: "MIT"
+    license_url: "https://huggingface.co/lj1995/VoiceConversionWebUI"
+    origin: "Projet RVC (lj1995/VoiceConversionWebUI), conversion transformers du HuBERT base utilisé par RVC"
+    files:
+      - path: base/hubert_base/config.json
+        url: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/hubert_base/config.json
+        size: 1492
+        sha256: null
+      - path: base/hubert_base/preprocessor_config.json
+        url: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/hubert_base/preprocessor_config.json
+        size: 225
+        sha256: null
+      - path: base/hubert_base/pytorch_model.bin
+        url: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/hubert_base/pytorch_model.bin
+        size: 189206711
+        sha256: cc8c20f4b90a520757260197a3ff2505705a7adbd20ad9eeaa4e1a9b38442ef5
+
+  rmvpe:
+    title: "RMVPE (estimation de hauteur robuste)"
+    required: true
+    license: "MIT"
+    license_url: "https://huggingface.co/lj1995/VoiceConversionWebUI"
+    origin: "Wei et al., RMVPE (2023), poids distribués par le projet RVC"
+    files:
+      - path: base/rmvpe.pt
+        url: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/rmvpe.pt
+        size: 181184272
+        sha256: 6d62215f4306e3ca278246188607209f09af3dc77ed4232efdd069798c4ec193
+
+  rvc-base-40k:
+    title: "Générateur RVC v2 pré-entraîné 40 kHz (timbres VCTK)"
+    required: true
+    license: "MIT (poids) — corpus d'entraînement VCTK sous CC BY 4.0"
+    license_url: "https://huggingface.co/lj1995/VoiceConversionWebUI"
+    origin: "Générateur de base RVC v2 ; selon ses auteurs, entraîné sur ~50 h du corpus VCTK (CSTR, Université d'Édimbourg)"
+    attribution: "CSTR VCTK Corpus — Yamagishi, Veaux, MacDonald (2019), CC BY 4.0"
+    files:
+      - path: base/pretrained_v2/f0G40k.pth
+        url: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained_v2/f0G40k.pth
+        size: 73106273
+        sha256: 3b2c44035e782c4b14ddc0bede9e2f4a724d025cd073f736d4f43708453adfcb
+
+  rvc-base-32k:
+    title: "Générateur RVC v2 pré-entraîné 32 kHz (plus léger)"
+    required: false
+    license: "MIT (poids) — corpus d'entraînement VCTK sous CC BY 4.0"
+    license_url: "https://huggingface.co/lj1995/VoiceConversionWebUI"
+    origin: "Générateur de base RVC v2 32 kHz"
+    attribution: "CSTR VCTK Corpus — CC BY 4.0"
+    files:
+      - path: base/pretrained_v2/f0G32k.pth
+        url: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained_v2/f0G32k.pth
+        size: 73950049
+        sha256: 2332611297b8d88c7436de8f17ef5f07a2119353e962cd93cda5806d59a1133d
+
+  rvc-base-48k:
+    title: "Générateur RVC v2 pré-entraîné 48 kHz (plus fidèle, plus coûteux)"
+    required: false
+    license: "MIT (poids) — corpus d'entraînement VCTK sous CC BY 4.0"
+    license_url: "https://huggingface.co/lj1995/VoiceConversionWebUI"
+    origin: "Générateur de base RVC v2 48 kHz"
+    attribution: "CSTR VCTK Corpus — CC BY 4.0"
+    files:
+      - path: base/pretrained_v2/f0G48k.pth
+        url: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained_v2/f0G48k.pth
+        size: 75465569
+        sha256: b5d51f589cc3632d4eae36a315b4179397695042edc01d15312e1bddc2b764a4
