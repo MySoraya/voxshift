@@ -14,11 +14,16 @@ if [ -f "$RUN/voxshift.pid" ] && kill -0 "$(cat "$RUN/voxshift.pid")" 2>/dev/nul
   echo "VoxShift est déjà en cours d'exécution (pid $(cat "$RUN/voxshift.pid"))."; exit 0
 fi
 
-# Environnement propre si lancé depuis une application snap (ex. VS Code snap) :
-# les variables GTK/GIO de la snap font planter certaines bibliothèques graphiques.
-if [ -n "${SNAP:-}" ]; then
-  for v in GTK_PATH GTK_EXE_PREFIX GIO_MODULE_DIR GSETTINGS_SCHEMA_DIR LOCPATH GDK_PIXBUF_MODULE_FILE GTK_IM_MODULE_FILE \
-           XDG_DATA_HOME XDG_CONFIG_HOME SNAP SNAP_NAME SNAP_REVISION; do unset "$v"; done
+# Environnement propre si lancé depuis une application snap (ex. terminal de VS Code snap) : ses variables
+# (XDG_DATA_DIRS, GSETTINGS_SCHEMA_DIR, GTK_*…) font planter GLib (« Settings schema … antialiasing »).
+# On relance le script dans un environnement minimal de la session graphique.
+if [ -n "${SNAP:-}" ] && [ -z "${VOXSHIFT_CLEAN_ENV:-}" ]; then
+  exec env -i VOXSHIFT_CLEAN_ENV=1 HOME="$HOME" USER="${USER:-}" LOGNAME="${LOGNAME:-}" SHELL="${SHELL:-/bin/bash}" \
+    PATH="/usr/local/bin:/usr/bin:/bin" LANG="${LANG:-fr_FR.UTF-8}" \
+    DISPLAY="${DISPLAY:-}" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" \
+    DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-}" XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-}" \
+    XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-}" XAUTHORITY="${XAUTHORITY:-}" \
+    "$0" "$@"
 fi
 export VOXSHIFT_HOME="$ROOT"
 
