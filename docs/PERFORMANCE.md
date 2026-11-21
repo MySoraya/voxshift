@@ -13,8 +13,11 @@ Commande : `voxshift-cli bench --voice <id> --seconds 20 --input assets/samples/
 | feminin-haute-fidelite | RVC v2 32k affiné (IA) | 250 ms | 689 ms | 745 ms | 2,98 | **non** | — | 37 % | 1,4 Go |
 
 \* Latence estimée = retard algorithmique + calcul p50 + marge anti-coupure (60 ms) + tampons serveur (~30 ms).
-La latence de bout en bout réelle (micro → micro virtuel) se mesure avec `voxshift-cli test-route`
-(champ `measured_offset_ms`) : **pas encore mesurée sur le vrai serveur audio** (en attente d'accord).
+Test réel sur PipeWire 1.0.5 (2026-11-21, `voxshift-cli test-route --voice naturel-feminin`) : la voix IA ressort
+de « VoxShift Microphone » avec une corrélation d'enveloppe de 0,968 avec la sortie attendue, niveau −20 dBFS,
+calcul p50 31 ms / p95 41 ms, 1 micro-coupure au démarrage. Décalage brut mesuré 480 ms dont 300 ms d'avance
+volontaire de l'enregistreur de test : latence de la chaîne ≈ 0,2 s (mesure approximative, hors micro physique
+et hors réseau WhatsApp).
 
 Autres mesures :
 * LLVC selon les threads (bloc 100 ms) : 4 threads p95 60,9 ms ; 3 threads 34,6 ms ; 2 threads 38,0 ms → 3 par défaut.

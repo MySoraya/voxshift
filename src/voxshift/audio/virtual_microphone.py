@@ -58,6 +58,11 @@ class VirtualMicStatus:
     consumers: list[str] = field(default_factory=list)
 
 
+def _clean(text: str) -> str:
+    """Retire les guillemets d'un libellé (ils casseraient la syntaxe des propriétés)."""
+    return text.replace("'", " ").replace('"', " ").strip() or "VoxShift Microphone"
+
+
 class VirtualMicrophone:
     def __init__(
         self,
@@ -93,7 +98,8 @@ class VirtualMicrophone:
 
     def _our_modules(self) -> list[dict]:
         mods = []
-        for m in self.pactl.modules():
+        lister = getattr(self.pactl, "modules_short", self.pactl.modules)  # liste courte : plus robuste
+        for m in lister():
             arg = m.get("argument", "") or ""
             if m.get("name") in ("module-null-sink", "module-remap-source") and (
                 f"sink_name={self.sink_name}" in arg or f"source_name={self.source_name}" in arg
@@ -143,8 +149,11 @@ class VirtualMicrophone:
                         f"rate={self.sample_rate}",
                         f"channels={self.channels}",
                         f"channel_map={ch_map}",
-                        "sink_properties=device.description='VoxShift-Interne (ne pas sélectionner)' "
-                        "device.icon_name=audio-card node.virtual=true",
+                        # Guillemets doubles autour de TOUTE la liste : sinon le serveur coupe la valeur au
+                        # premier espace et les morceaux deviennent des arguments parasites (vérifié sur
+                        # pipewire-pulse 1.0.5 : « pactl list » échoue alors en « Protocol error »).
+                        "sink_properties=\"device.description='VoxShift-Interne (ne pas sélectionner)' "
+                        "device.icon_name=audio-card node.virtual=true\"",
                     )
                     self._save_state(st)
                     st.source_module = self.pactl.load_module(
@@ -153,8 +162,8 @@ class VirtualMicrophone:
                         f"master={self.sink_name}.monitor",
                         f"channels={self.channels}",
                         f"channel_map={ch_map}",
-                        f"source_properties=device.description='{self.description}' "
-                        "device.icon_name=audio-input-microphone device.form_factor=microphone",
+                        f"source_properties=\"device.description='{_clean(self.description)}' "
+                        "device.icon_name=audio-input-microphone device.form_factor=microphone\"",
                     )
                     self._save_state(st)
                 except AudioBackendError as exc:
@@ -198,10 +207,19 @@ class VirtualMicrophone:
         """Supprime le micro virtuel et restaure la configuration audio précédente."""
         with self._lock:
             st = self._load_state()
-            self._restore_previous_defaults(st)
+            # 1) décharger par identifiants mémorisés (ne dépend d'aucun listing)
             self._unload(st)
-            for m in self._our_modules():  # modules orphelins (plantage antérieur)
-                self.pactl.unload_module(int(m["index"]))
+            # 2) modules orphelins (plantage antérieur)
+            try:
+                for m in self._our_modules():
+                    self.pactl.unload_module(int(m["index"]))
+            except AudioBackendError as exc:
+                log.warning("Recherche de modules orphelins impossible : %s", exc.message)
+            # 3) périphériques par défaut d'origine
+            try:
+                self._restore_previous_defaults(st)
+            except AudioBackendError as exc:
+                log.warning("Restauration des périphériques par défaut impossible : %s", exc.message)
             try:
                 self.state_file.unlink()
             except FileNotFoundError:

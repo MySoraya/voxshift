@@ -67,6 +67,15 @@ class Pactl:
     def modules(self) -> list[dict[str, Any]]:
         return parse_list(self.run("list", "modules"))
 
+    def modules_short(self) -> list[dict[str, Any]]:
+        """``pactl list short modules`` : identifiant, nom, arguments (une ligne par module)."""
+        out = []
+        for line in self.run("list", "short", "modules").splitlines():
+            parts = line.split("\t", 2)
+            if len(parts) >= 2 and parts[0].isdigit():
+                out.append({"index": int(parts[0]), "name": parts[1], "argument": parts[2] if len(parts) > 2 else ""})
+        return out
+
     def default_source(self) -> str:
         return self.run("get-default-source").strip()
 

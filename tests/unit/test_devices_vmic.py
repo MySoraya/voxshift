@@ -90,6 +90,8 @@ class FakePactl:
     def modules(self):
         return [{"index": i, "name": n, "argument": a} for i, (n, a) in self.mods.items()]
 
+    modules_short = modules
+
     def load_module(self, name, *args):
         self.calls.append(("load", name, args))
         if name == self.fail_module:
@@ -143,6 +145,9 @@ def test_vmic_create_is_idempotent_and_remove_restores(tmp_path):
     assert [c[1] for c in loads] == ["module-null-sink", "module-remap-source"]
     assert any("master=voxshift_sink.monitor" in a for a in loads[1][2])
     assert any("VoxShift Microphone" in a for a in loads[1][2])
+    # toute la liste de propriétés est entre guillemets doubles (sinon coupée au premier espace)
+    assert any(a.startswith('source_properties="') and a.endswith('"') for a in loads[1][2])
+    assert any(a.startswith('sink_properties="') and a.endswith('"') for a in loads[0][2])
     vm.create()  # idempotent
     assert len([c for c in fp.calls if c[0] == "load"]) == 2
     # dans DeviceManager, le micro VoxShift n'est jamais proposé comme source physique

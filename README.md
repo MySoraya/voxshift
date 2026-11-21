@@ -46,5 +46,6 @@ sert aux fichiers et messages, **pas aux appels en direct** (calcul 1 à 1,5× t
 ## Tests
 ```bash
 .venv/bin/python -m pytest                          # 55 tests (unitaires, audio, IA, interface)
+# + 2 tests sur le vrai PipeWire (réussis le 2026-11-21) :
 VOXSHIFT_TEST_PIPEWIRE=1 .venv/bin/python -m pytest tests/integration/test_pipewire.py   # micro virtuel réel (temporaire)
 ```
