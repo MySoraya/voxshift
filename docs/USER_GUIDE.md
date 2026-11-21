@@ -11,7 +11,10 @@ cd ~/Projects/voxshift
 ## Tableau de bord
 État général, moteur actif (IA ou DSP, affiché honnêtement), micro utilisé, voix, micro virtuel, vumètres
 entrée/sortie, latence estimée (calcul p50/p95, coupures), CPU/RAM.
-* **Activer la transformation** : crée le micro virtuel et démarre le traitement (un avertissement s'affiche).
+* **📞 Mode appel** (recommandé) : crée le micro virtuel, le choisit comme micro par défaut du système et démarre le
+  traitement ; à l'arrêt, votre micro habituel est rétabli. Rechargez WhatsApp Web, c'est tout.
+* **Activer la transformation** : idem sans changer le micro par défaut (choix manuel dans Chrome).
+* **Hauteur de voix (avant → après)** : votre hauteur et celle envoyée, mesurées en continu.
 * **Voix originale** : envoie temporairement votre vraie voix dans le micro virtuel, sans couper l'appel.
 
 ## Bibliothèque vocale

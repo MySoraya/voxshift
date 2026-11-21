@@ -11,6 +11,7 @@ audio:
   monitor_gain_db: -6.0
   highpass_hz: 70.0
   noise_gate_db: -55.0        # en dessous : silence (évite que l'IA « invente » du bruit)
+  denoise_strength: 0.5       # réduction du bruit de fond avant la conversion (0 = désactivée, 1 = maximale)
   safety_ms: 60               # marge anti-coupure du tampon de sortie (adaptative)
   reconnect: true
 

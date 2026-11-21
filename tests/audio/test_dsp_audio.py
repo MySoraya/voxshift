@@ -135,3 +135,19 @@ def test_noise_gate_and_highpass():
     hpf = HighPassFilter(SR, 70.0)
     dc = np.ones(SR, dtype=np.float32) * 0.5
     assert abs(float(np.mean(hpf.process(dc)[SR // 2:]))) < 1e-3
+
+
+def test_denoiser_reduces_background_noise_and_keeps_voice(speech):
+    from voxshift.voice_engine.preprocessing import SpectralDenoiser
+
+    rng = np.random.default_rng(0)
+    sig = np.concatenate([np.zeros(SR * 2, dtype=np.float32), speech])
+    noise = (rng.standard_normal(len(sig)) * 0.02).astype(np.float32)
+    d = SpectralDenoiser(SR, 0.5)
+    n = 3840
+    noisy = sig + noise
+    y = np.concatenate([d.process(noisy[i:i + n]) for i in range(0, len(noisy) - n + 1, n)])[d.latency_frames:]
+    db = lambda a: 20 * np.log10(np.sqrt(np.mean(a ** 2)) + 1e-12)  # noqa: E731
+    assert db(y[SR:2 * SR]) < db(noisy[SR:2 * SR]) - 8.0  # bruit seul : au moins −8 dB
+    seg = slice(2 * SR, min(len(y), len(sig)))
+    assert abs(db(y[seg]) - db(sig[seg])) < 1.5  # la voix garde son niveau

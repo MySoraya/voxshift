@@ -19,15 +19,20 @@ class DashboardPage(QWidget):
         root.setSpacing(14)
         top = QHBoxLayout()
         top.addWidget(h1("Tableau de bord"), 1)
+        self.btn_call = QPushButton("📞  Mode appel")
+        self.btn_call.setObjectName("primary")
+        self.btn_call.setToolTip("En un clic : micro virtuel créé ET choisi par défaut (Chrome/WhatsApp l'utilisent sans réglage).\n"
+                                 "Votre micro habituel est rendu au système à l'arrêt.")
+        self.btn_call.clicked.connect(lambda: ctrl.toggle_processing(call_mode=True))
         self.btn_start = QPushButton("▶  Activer la transformation")
-        self.btn_start.setObjectName("primary")
-        self.btn_start.clicked.connect(ctrl.toggle_processing)
+        self.btn_start.clicked.connect(lambda: ctrl.toggle_processing())
         self.btn_bypass = QPushButton("Voix originale")
         self.btn_bypass.setCheckable(True)
         self.btn_bypass.setToolTip("Envoie temporairement votre vraie voix dans le micro virtuel (sans couper l'appel)")
         self.btn_bypass.toggled.connect(ctrl.set_bypass)
         top.addWidget(self.btn_bypass)
         top.addWidget(self.btn_start)
+        top.addWidget(self.btn_call)
         root.addLayout(top)
 
         grid = QGridLayout()
@@ -40,9 +45,11 @@ class DashboardPage(QWidget):
         self.c_latency = StatCard("Latence", theme)
         self.c_levels = StatCard("Niveau sonore", theme)
         self.c_perf = StatCard("Ressources (CPU / RAM)", theme)
+        self.c_pitch = StatCard("Hauteur de voix (avant → après)", theme)
         cards = [self.c_state, self.c_engine, self.c_voice, self.c_vmic, self.c_mic, self.c_latency, self.c_levels, self.c_perf]
         for i, c in enumerate(cards):
             grid.addWidget(c, i // 4, i % 4)
+        grid.addWidget(self.c_pitch, 2, 0, 1, 2)
         root.addLayout(grid)
 
         self.meter_in = LevelMeter(theme)
@@ -53,9 +60,9 @@ class DashboardPage(QWidget):
         self.c_levels.extra.addWidget(self.meter_out)
 
         guide = muted(
-            "<b>Utiliser avec WhatsApp Web</b> : 1) activez la transformation ; 2) dans Chrome, ouvrez "
-            "web.whatsapp.com, puis Paramètres du site (icône à gauche de l'adresse) ou chrome://settings/content/microphone "
-            f"et choisissez « {self.app.config.virtual_mic.description} » ; 3) lancez l'appel. Votre interlocuteur "
+            "<b>Utiliser avec WhatsApp Web</b> : 1) cliquez « Mode appel » ; 2) dans Chrome, ouvrez "
+            "web.whatsapp.com : avec « Mode appel », rien à régler (rechargez la page) ; sinon choisissez « "
+            f"{self.app.config.virtual_mic.description} » dans chrome://settings/content/microphone ; 3) lancez l'appel. Votre interlocuteur "
             "n'entend que la voix transformée. « Voix originale » rebascule instantanément sur votre vraie voix. "
             "VoxShift ne contrôle pas WhatsApp : il fournit seulement un microphone."
         )
@@ -112,6 +119,11 @@ class DashboardPage(QWidget):
                 f"coupures {s.underruns}",
                 "ok" if ok and s.underruns < 5 else "warn",
             )
+            if s.input_f0_hz > 0:
+                self.c_pitch.set(f"{s.input_f0_hz:.0f} Hz → {s.output_f0_hz:.0f} Hz" if s.output_f0_hz > 0 else f"{s.input_f0_hz:.0f} Hz → —",
+                                 "votre voix → voix envoyée (mesure YIN sur 0,4 s)" + (" · réduction de bruit active" if s.denoise else ""), "ok")
+            else:
+                self.c_pitch.set("— (parlez)", "mesurée pendant que vous parlez" + (" · réduction de bruit active" if s.denoise else ""), "idle")
             state = "Transformation ACTIVE" if not s.bypass else "Voix originale transmise"
             self.c_state.set(state, f"en marche depuis {s.uptime_s:.0f} s · {s.blocks} blocs", "warn" if not s.bypass else "info")
         elif ev.type == EventType.PIPELINE_STOPPED:
@@ -120,12 +132,15 @@ class DashboardPage(QWidget):
             self.meter_in.set_level(-120, -120)
             self.meter_out.set_level(-120, -120)
             self.btn_start.setText("▶  Activer la transformation")
-            self.btn_start.setObjectName("primary")
+            self.btn_start.setObjectName("")
             self._repolish(self.btn_start)
+            self.btn_call.setEnabled(True)
+            self.c_pitch.set("—", "", "idle")
         elif ev.type == EventType.PIPELINE_STARTED:
             self.btn_start.setText("■  Arrêter")
             self.btn_start.setObjectName("danger")
             self._repolish(self.btn_start)
+            self.btn_call.setEnabled(False)
         elif ev.type == EventType.PERFORMANCE:
             p = ev.get("sample")
             self.c_perf.set(f"{p.cpu_percent:.0f} % CPU · {p.rss_mb:.0f} Mo",

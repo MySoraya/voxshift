@@ -10,14 +10,24 @@ cd ~/Projects/voxshift
 ./scripts/install.sh          # première fois (déjà fait sur cette machine)
 ./scripts/start.sh --foreground   # interface graphique
 ```
-1. **Tableau de bord → « Activer la transformation »** (le micro virtuel est créé, rien n'est enregistré).
-2. **Chrome** → web.whatsapp.com → icône à gauche de l'adresse → Paramètres du site → Micro : **VoxShift Microphone**
-   (ou `chrome://settings/content/microphone`). Rechargez la page si le micro n'apparaît pas.
+1. **Tableau de bord → « 📞 Mode appel »** : le micro virtuel est créé **et** choisi par défaut, Chrome l'utilise
+   sans aucun réglage (votre micro habituel est rendu au système à l'arrêt). Rien n'est enregistré.
+2. **Chrome** → web.whatsapp.com → rechargez la page (F5). Sans Mode appel : choisissez **VoxShift Microphone**
+   dans `chrome://settings/content/microphone`.
 3. Lancez l'appel. « Voix originale » rebascule instantanément sur votre vraie voix.
 4. Fermer VoxShift (ou `./scripts/stop.sh`) supprime le micro virtuel et restaure la configuration audio.
 
 Tests sans WhatsApp : Studio vocal (enregistrer 6 s, écouter original/transformé, s'écouter au casque) ou
 `./.venv/bin/voxshift-cli test-route --voice naturel-feminin` (test complet du micro virtuel).
+
+## Confort d'utilisation
+* **Réduction de bruit** avant la conversion (≈ −10 dB de bruit de fond mesurés, voix au même niveau) — Paramètres.
+* **Hauteur de voix en direct** (avant → après) sur le tableau de bord.
+* **Icône dans la barre du haut** : Mode appel, voix originale, changement de voix, sans ouvrir la fenêtre.
+* **Raccourcis clavier** (Ubuntu → Paramètres → Clavier → Raccourcis personnalisés) :
+  `~/Projects/voxshift/.venv/bin/voxshift-cli control bypass` (voix originale ↔ transformée) et
+  `~/Projects/voxshift/.venv/bin/voxshift-cli control call` (Mode appel marche/arrêt).
+* **Voix « IA basse latence »** : blocs de 60 ms, ≈ 40 ms de moins, un peu plus de calcul.
 
 ## Voix et performances mesurées sur cette machine (Ryzen 5 7520U, sans GPU)
 | Voix | Moteur | Temps réel ici | Calcul p50 / p95 par bloc | Latence estimée |
@@ -45,7 +55,7 @@ sert aux fichiers et messages, **pas aux appels en direct** (calcul 1 à 1,5× t
 
 ## Tests
 ```bash
-.venv/bin/python -m pytest                          # 55 tests (unitaires, audio, IA, interface)
+.venv/bin/python -m pytest                          # 58 tests (unitaires, audio, IA, interface)
 # + 2 tests sur le vrai PipeWire (réussis le 2026-11-21) :
 VOXSHIFT_TEST_PIPEWIRE=1 .venv/bin/python -m pytest tests/integration/test_pipewire.py   # micro virtuel réel (temporaire)
 ```

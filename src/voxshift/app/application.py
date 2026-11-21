@@ -69,7 +69,8 @@ class VoxShiftApplication:
         return PipelineOptions(
             sample_rate=a.sample_rate, fragment=a.sample_rate * a.fragment_ms // 1000,
             input_gain_db=a.input_gain_db, output_gain_db=a.output_gain_db, monitor_gain_db=a.monitor_gain_db,
-            highpass_hz=a.highpass_hz, noise_gate_db=a.noise_gate_db, safety_ms=a.safety_ms, reconnect=a.reconnect,
+            highpass_hz=a.highpass_hz, noise_gate_db=a.noise_gate_db, denoise_strength=a.denoise_strength,
+            safety_ms=a.safety_ms, reconnect=a.reconnect,
         )
 
     # ---------------------------------------------------------------- voix
@@ -109,13 +110,20 @@ class VoxShiftApplication:
         return self.voices.render_preview(prof, audio, self.build_engine, self.config.audio.sample_rate)
 
     # ------------------------------------------------------------ traitement
-    def start_processing(self, monitor: bool = False, create_vmic: bool | None = None) -> None:
-        """Démarre micro → moteur → micro virtuel (et écoute de contrôle en option)."""
+    def start_processing(self, monitor: bool = False, create_vmic: bool | None = None, call_mode: bool = False) -> None:
+        """Démarre micro → moteur → micro virtuel (et écoute de contrôle en option).
+
+        ``call_mode`` : « Mode appel » — le micro virtuel devient aussi le micro par défaut du système
+        (Chrome l'utilise sans réglage) ; le micro d'origine est restauré à l'arrêt.
+        """
         with self._lock:
             cfg = self.config
             want_vmic = cfg.virtual_mic.create_on_start if create_vmic is None else create_vmic
-            if want_vmic:
-                self.devices.create_vmic()
+            if want_vmic or call_mode:
+                want_vmic = True
+                st = self.devices.vmic.create(make_default=call_mode or cfg.virtual_mic.set_as_default)
+                self.call_mode = call_mode
+                self.bus.publish(EventType.VMIC_CHANGED, exists=st.exists, is_default=st.is_default)
             if self.current_profile is None and self.converter.spec is None:
                 try:
                     self.select_voice(cfg.engine.default_profile, blocking=True)
@@ -143,6 +151,13 @@ class VoxShiftApplication:
             if hasattr(self, "_guard_stop"):
                 self._guard_stop.set()
             self.pipeline.stop()
+            if getattr(self, "call_mode", False):
+                try:
+                    self.devices.vmic.unset_default()  # rend son micro habituel au système
+                except Exception:
+                    log.exception("Restauration du micro par défaut")
+                self.call_mode = False
+                self.bus.publish(EventType.VMIC_CHANGED, exists=True, is_default=False)
 
     def set_monitor(self, enabled: bool, source: str = "processed") -> None:
         self.pipeline.set_monitor(self.devices.monitor_sink_factory() if enabled else None, source)

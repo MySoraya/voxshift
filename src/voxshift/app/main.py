@@ -48,6 +48,10 @@ def main(argv: list[str] | None = None) -> int:
 
     signal.signal(signal.SIGTERM, _quit)
     signal.signal(signal.SIGINT, _quit)
+    # Raccourcis clavier (voxshift-cli control …) : SIGUSR1 = voix originale ↔ transformée,
+    # SIGUSR2 = démarrer/arrêter le Mode appel. Exécutés dans la boucle Qt.
+    signal.signal(signal.SIGUSR1, lambda *_: QTimer.singleShot(0, win.remote_toggle_bypass))
+    signal.signal(signal.SIGUSR2, lambda *_: QTimer.singleShot(0, win.remote_toggle_call))
     tick = QTimer()
     tick.timeout.connect(lambda: None)
     tick.start(250)

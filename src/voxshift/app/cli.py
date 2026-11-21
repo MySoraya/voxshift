@@ -395,6 +395,19 @@ def cmd_clone(args) -> int:
     return 0
 
 
+def cmd_control(args) -> int:
+    """Pilote l'interface en cours (pour un raccourci clavier GNOME)."""
+    pid_file = get_paths().run_dir / "voxshift.pid"
+    try:
+        pid = int(pid_file.read_text().strip())
+        os.kill(pid, signal.SIGUSR1 if args.action == "bypass" else signal.SIGUSR2)
+    except (OSError, ValueError):
+        print("VoxShift n'est pas lancé (./scripts/start.sh).")
+        return 1
+    print({"bypass": "Bascule voix originale / transformée envoyée.", "call": "Bascule Mode appel envoyée."}[args.action])
+    return 0
+
+
 def cmd_stop(args) -> int:
     pid_file = get_paths().run_dir / "voxshift.pid"
     try:
@@ -506,6 +519,10 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--record", type=float, help="enregistrer N secondes au micro")
     v.add_argument("output", help="fichier de sortie (.wav, .ogg pour WhatsApp, .mp3)")
     v.set_defaults(fn=cmd_clone)
+
+    p = sub.add_parser("control", help="piloter l'interface lancée (raccourcis clavier)")
+    p.add_argument("action", choices=["bypass", "call"], help="bypass : voix originale ↔ transformée ; call : Mode appel marche/arrêt")
+    p.set_defaults(fn=cmd_control)
 
     sub.add_parser("stop", help="arrêter l'instance en cours").set_defaults(fn=cmd_stop)
     return ap

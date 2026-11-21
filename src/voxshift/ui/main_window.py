@@ -36,7 +36,7 @@ class MainController:
         self.win.statusBar().showMessage(text, ms)
 
     # ------------------------------------------------------------- traitement
-    def toggle_processing(self) -> None:
+    def toggle_processing(self, call_mode: bool = False) -> None:
         if self.app.pipeline.running:
             run_async(self.app.stop_processing, lambda _: self.status("Transformation arrêtée"))
             return
@@ -51,7 +51,9 @@ class MainController:
                 return
             self._warned = True
         self.status("Démarrage…")
-        run_async(self.app.start_processing, lambda _: self.status("Transformation active"),
+        done_msg = ("Mode appel actif : rechargez WhatsApp Web (F5) puis appelez — Chrome utilise VoxShift automatiquement"
+                    if call_mode else "Transformation active")
+        run_async(lambda: self.app.start_processing(call_mode=call_mode), lambda _: self.status(done_msg, 15000),
                   lambda e: QMessageBox.warning(self.win, "Démarrage impossible", error_text(e)))
 
     def set_bypass(self, on: bool) -> None:
@@ -138,6 +140,9 @@ class MainWindow(QMainWindow):
         app.perf.add_listener(lambda s: app.bus.publish(EventType.PERFORMANCE, sample=s))
         app.perf.start()
         app.devices.start_watching()
+        from voxshift.ui.tray import VoxTray
+
+        self.tray = VoxTray(self)
         self.statusBar().showMessage("Prêt")
         QTimer.singleShot(100, self._initial_voice)
 
@@ -178,11 +183,27 @@ class MainWindow(QMainWindow):
                                               f"{ev.get('message')} — reconnexion en cours…", "warn")
         elif t == EventType.DEVICE_RECOVERED:
             self.fallback_banner.hide()
+        try:
+            self.tray.on_event(ev)
+        except Exception:
+            log.exception("Icône de barre système")
         for p in self.pages:
             try:
                 p.on_event(ev)
             except Exception:
                 log.exception("Mise à jour de page")
+
+    # ------------------------------------------------- commandes externes
+    def remote_toggle_bypass(self) -> None:
+        if self.app.pipeline.running:
+            self.ctrl.set_bypass(not self.app.pipeline.bypass)
+
+    def remote_toggle_call(self) -> None:
+        if self.app.pipeline.running:
+            self.ctrl.toggle_processing()
+        else:
+            self.ctrl._warned = True  # l'utilisateur a déclenché lui-même l'action par son raccourci
+            self.ctrl.toggle_processing(call_mode=True)
 
     def closeEvent(self, event) -> None:
         self.ctrl.player.stop()

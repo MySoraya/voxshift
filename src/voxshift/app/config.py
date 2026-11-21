@@ -34,6 +34,7 @@ class AudioConfig:
     monitor_gain_db: float = -6.0
     highpass_hz: float = 70.0
     noise_gate_db: float = -55.0
+    denoise_strength: float = 0.5
     safety_ms: int = 60
     reconnect: bool = True
 
@@ -120,6 +121,7 @@ CONSTRAINTS: dict[str, Any] = {
     "audio.monitor_gain_db": (-60.0, 12.0),
     "audio.highpass_hz": (0.0, 400.0),
     "audio.noise_gate_db": (-100.0, -10.0),
+    "audio.denoise_strength": (0.0, 1.0),
     "audio.safety_ms": (0, 1000),
     "virtual_mic.channels": {1, 2},
     "engine.mode": {"local", "remote"},

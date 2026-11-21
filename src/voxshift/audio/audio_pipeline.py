@@ -30,7 +30,7 @@ from voxshift.core.events import EventBus, EventType
 from voxshift.voice_engine.converter import VoiceConverter
 from voxshift.voice_engine.dsp_utils import db_to_gain
 from voxshift.voice_engine.postprocessing import Limiter
-from voxshift.voice_engine.preprocessing import HighPassFilter, NoiseGate
+from voxshift.voice_engine.preprocessing import HighPassFilter, NoiseGate, SpectralDenoiser
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +44,7 @@ class PipelineOptions:
     monitor_gain_db: float = -6.0
     highpass_hz: float = 70.0
     noise_gate_db: float = -55.0
+    denoise_strength: float = 0.5
     safety_ms: int = 60
     reconnect: bool = True
     monitor_source: str = "processed"  # processed | original
@@ -77,6 +78,9 @@ class PipelineStats:
     blocks: int = 0
     uptime_s: float = 0.0
     fallback_reason: str = ""
+    denoise: bool = False
+    input_f0_hz: float = 0.0
+    output_f0_hz: float = 0.0
     extra: dict = field(default_factory=dict)
 
 
@@ -107,6 +111,10 @@ class AudioPipeline:
         sr = self.opt.sample_rate
         self.hpf = HighPassFilter(sr, self.opt.highpass_hz)
         self.gate = NoiseGate(sr, self.opt.noise_gate_db)
+        self.denoiser = SpectralDenoiser(sr, self.opt.denoise_strength)
+        self._pitch_in: list = []
+        self._pitch_out: list = []
+        self._f0 = (0.0, 0.0)
         self.limiter = Limiter(sr, -1.0)
         self.mon_limiter = Limiter(sr, -1.0)
 
@@ -128,6 +136,8 @@ class AudioPipeline:
         for k, v in kwargs.items():
             if hasattr(self.opt, k):
                 setattr(self.opt, k, v)
+        if "denoise_strength" in kwargs:
+            self.denoiser.set_strength(self.opt.denoise_strength)
         if {"highpass_hz", "noise_gate_db"} & kwargs.keys():
             self.gate.set_threshold(self.opt.noise_gate_db)
             self.hpf = HighPassFilter(self.opt.sample_rate, self.opt.highpass_hz)
@@ -222,6 +232,7 @@ class AudioPipeline:
             try:
                 x = block * db_to_gain(self.opt.input_gain_db) if self.opt.input_gain_db else block
                 x = self.hpf.process(x)
+                x = self.denoiser.process(x)
                 x = self.gate.process(x)
                 y = self.converter.process(x)
                 if len(y) != n:  # sécurité : un moteur doit renvoyer la même taille
@@ -236,6 +247,7 @@ class AudioPipeline:
                     self._bypass_gain = target
                 y = self.limiter.process(y * db_to_gain(self.opt.output_gain_db))
                 self.out_meter.update(y)
+                self._keep_for_pitch(x, y)
                 if self.playback:
                     self.out_ring.write(y)
                 if self.monitor:
@@ -245,6 +257,28 @@ class AudioPipeline:
             except Exception:
                 log.exception("Erreur dans le traitement d'un bloc")
                 self.bus.publish(EventType.PIPELINE_ERROR, message="erreur de traitement (voir journaux)")
+
+    def _keep_for_pitch(self, x: np.ndarray, y: np.ndarray) -> None:
+        keep = int(0.4 * self.opt.sample_rate)
+        for buf, sig in ((self._pitch_in, x), (self._pitch_out, y)):
+            buf.append(sig.copy())
+            while sum(len(b) for b in buf) > keep and len(buf) > 1:
+                buf.pop(0)
+
+    def _measure_pitch(self) -> tuple[float, float]:
+        """Hauteur médiane des 400 dernières ms (entrée, sortie), 0 si pas de voix."""
+        from voxshift.voice_engine.dsp_utils import resample, yin_f0
+
+        res = []
+        for buf in (list(self._pitch_in), list(self._pitch_out)):
+            if not buf:
+                res.append(0.0)
+                continue
+            sig = resample(np.concatenate(buf), self.opt.sample_rate, 16000)
+            f0 = yin_f0(sig, 16000, 160)
+            v = f0[f0 > 0]
+            res.append(float(np.median(v)) if v.size >= 8 else 0.0)
+        return res[0], res[1]
 
     # ----------------------------------------------------------- statistiques
     def stats(self) -> PipelineStats:
@@ -280,13 +314,24 @@ class AudioPipeline:
             blocks=self._blocks,
             uptime_s=time.monotonic() - self._t_start if self.running else 0.0,
             fallback_reason=self.converter.fallback_reason,
+            denoise=self.denoiser.enabled,
+            input_f0_hz=self._f0[0],
+            output_f0_hz=self._f0[1],
         )
         # Estimation : retard algorithmique + calcul (p50) + tampon de sortie + tampons serveur
-        st.est_latency_ms = st.algorithmic_ms + st.proc_p50_ms + st.buffer_ms + st.capture_ms + st.playback_ms
+        dn_ms = 1000 * self.denoiser.latency_frames / sr if self.denoiser.enabled else 0.0
+        st.est_latency_ms = st.algorithmic_ms + dn_ms + st.proc_p50_ms + st.buffer_ms + st.capture_ms + st.playback_ms
         return st
 
     def _stats_loop(self) -> None:
+        n = 0
         while not self._stop.wait(0.25):
+            n += 1
+            if n % 2 == 0:
+                try:
+                    self._f0 = self._measure_pitch()
+                except Exception:  # pragma: no cover
+                    self._f0 = (0.0, 0.0)
             try:
                 self.bus.publish(EventType.PIPELINE_STATS, stats=self.stats())
             except Exception:  # pragma: no cover

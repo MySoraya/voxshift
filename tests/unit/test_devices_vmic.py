@@ -204,3 +204,13 @@ def test_capture_moved_onto_virtual_mic_is_put_back(home):
     ds = DeviceService(get_paths(), EventBus(), lambda: VoxShiftConfig(), pactl=fp)
     assert ds.enforce_capture_routing() is True
     assert moved == [(77, "alsa_input.pci.analog-stereo")]  # seule la capture de VoxShift est corrigée, pas Chrome
+
+
+def test_call_mode_sets_and_restores_default_mic(tmp_path):
+    fp = FakePactl()
+    vm = VirtualMicrophone(tmp_path / "s.json", fp)
+    vm.create(make_default=True)  # « Mode appel »
+    assert fp.def_source == "voxshift_mic"
+    vm.unset_default()  # arrêt du Mode appel
+    assert fp.def_source == "alsa_input.pci.analog-stereo"
+    assert vm.status().exists  # le micro virtuel reste disponible
