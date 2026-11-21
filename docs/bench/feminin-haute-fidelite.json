@@ -1,0 +1,37 @@
+{
+  "voice": "feminin-haute-fidelite",
+  "engine": "RVC v2 (IA)",
+  "is_ai": true,
+  "input": "demo_voices_sp0307.wav",
+  "audio_seconds": 20.0,
+  "block_ms": 250.0,
+  "algorithmic_latency_ms": 310.0,
+  "load_s": 2.46,
+  "blocks": 80,
+  "proc_p50_ms": 689.1,
+  "proc_p95_ms": 745.3,
+  "proc_max_ms": 859.4,
+  "rtf_p50": 2.756,
+  "rtf_p95": 2.981,
+  "realtime_ok": false,
+  "est_latency_ms": 1089.1,
+  "cpu_percent_machine": 37.2,
+  "rss_mb": 1413.0,
+  "wall_s": 55.8,
+  "stage_p50_ms": {
+    "hubert": 241.3,
+    "f0": 136.6,
+    "synth": 304.4
+  },
+  "engine_detail": {
+    "engine": "rvc",
+    "display_name": "RVC v2 (IA)",
+    "is_ai": true,
+    "model": "f_8312_32k-325.pth",
+    "model_sr": 32000,
+    "version": "v2",
+    "speakers": 109,
+    "f0_method": "rmvpe",
+    "index": false
+  }
+}

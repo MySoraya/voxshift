@@ -1,0 +1,29 @@
+{
+  "voice": "naturel-feminin",
+  "engine": "LLVC (IA temps réel)",
+  "is_ai": true,
+  "input": "demo_voices_sp0307.wav",
+  "audio_seconds": 20.0,
+  "block_ms": 80.0,
+  "algorithmic_latency_ms": 123.0,
+  "load_s": 0.31,
+  "blocks": 250,
+  "proc_p50_ms": 29.7,
+  "proc_p95_ms": 37.7,
+  "proc_max_ms": 49.9,
+  "rtf_p50": 0.371,
+  "rtf_p95": 0.471,
+  "realtime_ok": true,
+  "est_latency_ms": 242.7,
+  "cpu_percent_machine": 37.5,
+  "rss_mb": 443.0,
+  "wall_s": 7.7,
+  "engine_detail": {
+    "engine": "llvc",
+    "display_name": "LLVC (IA temps réel)",
+    "is_ai": true,
+    "model_sr": 16000,
+    "chunk_ms": 39.0,
+    "target": "LibriSpeech 8312 (féminin)"
+  }
+}

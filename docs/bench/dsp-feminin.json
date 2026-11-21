@@ -1,0 +1,26 @@
+{
+  "voice": "dsp-feminin",
+  "engine": "DSP (non-IA)",
+  "is_ai": false,
+  "input": "demo_voices_sp0307.wav",
+  "audio_seconds": 20.0,
+  "block_ms": 40.0,
+  "algorithmic_latency_ms": 82.7,
+  "load_s": 0.01,
+  "blocks": 500,
+  "proc_p50_ms": 2.8,
+  "proc_p95_ms": 3.4,
+  "proc_max_ms": 4.2,
+  "rtf_p50": 0.071,
+  "rtf_p95": 0.085,
+  "realtime_ok": true,
+  "est_latency_ms": 175.5,
+  "cpu_percent_machine": 12.5,
+  "rss_mb": 339.0,
+  "wall_s": 1.4,
+  "engine_detail": {
+    "engine": "dsp",
+    "display_name": "DSP (non-IA)",
+    "is_ai": false
+  }
+}

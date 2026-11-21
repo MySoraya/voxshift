@@ -119,3 +119,17 @@ class VoiceEngine(abc.ABC):
 
     def describe(self) -> dict[str, Any]:
         return {"engine": self.name, "display_name": self.display_name, "is_ai": self.is_ai}
+
+
+def render_offline(engine: VoiceEngine, audio: np.ndarray) -> np.ndarray:
+    """Passe un enregistrement dans un moteur bloc par bloc (même code qu'en temps réel)
+    et renvoie un signal aligné sur l'entrée (retard algorithmique compensé)."""
+    sr = engine.settings.sample_rate
+    n = engine.block_frames
+    delay = max(0, int(round(engine.algorithmic_latency_s * sr)) - n)
+    total = len(audio) + delay + n
+    total += (-total) % n
+    x = np.zeros(total, dtype=np.float32)
+    x[: len(audio)] = audio
+    out = np.concatenate([engine.process(x[i : i + n]) for i in range(0, total, n)])
+    return out[delay : delay + len(audio)].astype(np.float32)

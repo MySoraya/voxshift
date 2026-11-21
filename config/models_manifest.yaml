@@ -89,7 +89,7 @@ models:
 
   rvc-voice-8312:
     title: "Voix RVC affinée « LibriSpeech 8312 » 32 kHz (féminine, la plus naturelle)"
-    required: false
+    required: true
     license: "MIT (Koe AI) — voix : LibriSpeech locutrice 8312, CC BY 4.0"
     license_url: "https://huggingface.co/KoeAI/llvc_models"
     origin: "Modèle RVC affiné publié par Koe AI avec LLVC"

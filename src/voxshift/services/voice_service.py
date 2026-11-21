@@ -382,15 +382,9 @@ class VoiceService:
         spec = self.engine_spec(prof)
         engine = converter_factory(spec)
         try:
-            n = engine.block_frames
-            pad = (-len(audio)) % n
-            # Ajout d'une traîne pour vider le retard algorithmique
-            tail = int(engine.algorithmic_latency_s * sample_rate) + n
-            x = np.concatenate([audio.astype(np.float32), np.zeros(pad + tail, dtype=np.float32)])
-            out = np.concatenate([engine.process(x[i : i + n]) for i in range(0, len(x), n)])
-            # Retard pur de l'algorithme (hors mise en tampon du bloc, absente hors-ligne)
-            delay = max(0, int(round(engine.algorithmic_latency_s * sample_rate)) - n)
-            out = out[delay : delay + len(audio)]
+            from voxshift.voice_engine.base import render_offline
+
+            out = render_offline(engine, audio)
             peak = float(np.max(np.abs(out))) if out.size else 0.0
             if peak > 0.98:
                 out = out * (0.98 / peak)

@@ -267,14 +267,9 @@ class StudioPage(QWidget):
             spec.params.update(params)
             eng = self.app.build_engine(spec)
             try:
-                from voxshift.services.voice_service import VoiceService
+                from voxshift.voice_engine.base import render_offline
 
-                n = eng.block_frames
-                tail = int(eng.algorithmic_latency_s * 48000) + n
-                x = np.concatenate([a, np.zeros((-len(a)) % n + tail, dtype=np.float32)])
-                out = np.concatenate([eng.process(x[i:i + n]) for i in range(0, len(x), n)])
-                d = max(0, int(round(eng.algorithmic_latency_s * 48000)) - n)
-                return out[d:d + len(a)]
+                return render_offline(eng, a)
             finally:
                 eng.close()
 
