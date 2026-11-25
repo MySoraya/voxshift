@@ -1,3 +1,4 @@
+# Versions testées (PyTorch est installé séparément par scripts/install.sh, CPU ou CUDA selon la machine)
 filelock==4.2.12
 flatbuffers==25.12.19
 fsspec==2026.9.0
@@ -24,6 +25,5 @@ scipy==1.18.1
 setuptools==84.2.1
 shiboken6==6.12.0
 sympy==1.14.0
-torch @ file:///tmp/claude-1000/-home-zedpay/8fb930de-d729-428a-8bc9-dd3acb2a9fde/scratchpad/wheels/torch-2.15.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3
 typing_extensions==4.16.0
 wheel==0.48.0
