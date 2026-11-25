@@ -54,9 +54,7 @@ def test_clone_conversion_moves_timbre_toward_target(app):
     y = app.voices.clone_convert(prof, src, SR)
     assert len(y) == len(src) and np.isfinite(y).all()
     assert abs(np.sqrt(np.mean(y**2)) - np.sqrt(np.mean(src**2))) < 0.05
-    from voxshift.services.voice_service import _cloner
-
-    cl = _cloner(app.voices)
+    cl = app.voices._cloner()
     tgt = safe_torch_load(prof.directory / "embedding.pt")
     sim_out = cl.similarity(cl.embedding(np.tile(y, 3), SR), tgt)
     sim_src = cl.similarity(cl.embedding(np.tile(src, 3), SR), tgt)

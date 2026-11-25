@@ -50,7 +50,7 @@ class VoxShiftApplication:
             cfg.engine.extra_context_ms,
             cfg.engine.auto_fallback,
         )
-        self.pipeline = AudioPipeline(self.converter, self.bus, self._pipeline_options())
+        self.pipeline = AudioPipeline(self.converter, self.bus, self.pipeline_options())
         self.perf = PerformanceMonitor()
         self.current_profile: VoiceProfile | None = None
         self._torch_configured = False
@@ -73,7 +73,7 @@ class VoxShiftApplication:
         if section == "engine":
             self.converter.auto_fallback = self.config.engine.auto_fallback
 
-    def _pipeline_options(self) -> PipelineOptions:
+    def pipeline_options(self) -> PipelineOptions:
         a = self.config.audio
         return PipelineOptions(
             sample_rate=a.sample_rate,
@@ -89,7 +89,7 @@ class VoxShiftApplication:
         )
 
     # ---------------------------------------------------------------- voix
-    def _ensure_torch(self) -> None:
+    def ensure_torch(self) -> None:
         if not self._torch_configured:
             try:
                 from voxshift.voice_engine.inference import configure_torch
@@ -108,7 +108,7 @@ class VoxShiftApplication:
                 hint="Paramètres > Confidentialité : autorisez explicitement le mode distant.",
             )
         if spec.engine in ("rvc", "llvc"):
-            self._ensure_torch()
+            self.ensure_torch()
         self.current_profile = prof
         self.converter.load(spec, on_done=on_done, blocking=blocking)
         self.bus.publish(EventType.VOICE_SELECTED, profile=prof.id, name=prof.name, engine=spec.engine)
@@ -116,13 +116,13 @@ class VoxShiftApplication:
 
     def build_engine(self, spec: EngineSpec):
         if spec.engine in ("rvc", "llvc"):
-            self._ensure_torch()
+            self.ensure_torch()
         return self.converter.build(spec)
 
     def preview(self, profile_id: str, audio: np.ndarray) -> np.ndarray:
         prof = self.voices.get(profile_id)
         if prof.engine == "openvoice":
-            self._ensure_torch()
+            self.ensure_torch()
             return self.voices.clone_convert(prof, audio, self.config.audio.sample_rate)
         return self.voices.render_preview(prof, audio, self.build_engine, self.config.audio.sample_rate)
 
@@ -146,7 +146,7 @@ class VoxShiftApplication:
                     self.select_voice(cfg.engine.default_profile, blocking=True)
                 except VoxShiftError as exc:
                     log.warning("Voix par défaut indisponible : %s", exc.message)
-            self.pipeline.opt = self._pipeline_options()
+            self.pipeline.opt = self.pipeline_options()
             self.pipeline.start(
                 self.devices.capture_factory(),
                 self.devices.vmic_sink_factory() if want_vmic else None,

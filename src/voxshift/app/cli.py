@@ -254,7 +254,7 @@ def cmd_test_route(args) -> int:
     th.start()
     time.sleep(0.3)
     src = ArraySource(np.concatenate([x, np.zeros(48000 * 2, dtype=np.float32)]), 48000, realtime=True)
-    app.pipeline.opt = app._pipeline_options()
+    app.pipeline.opt = app.pipeline_options()
     app.pipeline.start(lambda: src, app.devices.vmic_sink_factory(), None)
     src.exhausted.wait(timeout=len(x) / 48000 + 30)
     time.sleep(1.0)
@@ -406,7 +406,7 @@ def cmd_clone(args) -> int:
     from voxshift.services.voice_service import Consent
 
     app = _app()
-    app._ensure_torch()
+    app.ensure_torch()
     if args.action == "create":
         if args.reference:
             ref, _ = read_wav(Path(args.reference), 48000)

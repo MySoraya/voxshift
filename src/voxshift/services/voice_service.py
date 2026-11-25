@@ -141,6 +141,14 @@ def _profile_from_dict(d: dict[str, Any], builtin: bool, directory: Path | None)
     return prof
 
 
+def _new_voice_id(name: str, existing, root: Path) -> str:
+    base_id = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "voix"
+    vid, i = base_id, 2
+    while vid in existing or (root / vid).exists():
+        vid, i = f"{base_id}-{i}", i + 1
+    return vid
+
+
 class VoiceService:
     def __init__(self, builtin_dir: Path, user_dir: Path, models: ModelManager, bus: EventBus, config_provider):
         self.builtin_dir = Path(builtin_dir)
@@ -456,98 +464,88 @@ class VoiceService:
         finally:
             engine.close()
 
+    # ------------------------------------------------------------- clonage
+    def _cloner(self: VoiceService):
+        from voxshift.voice_engine.engines.openvoice.cloner import VoiceCloner
 
-# ----------------------------------------------------------------- clonage
-def _new_voice_id(name: str, existing, root: Path) -> str:
-    base_id = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "voix"
-    vid, i = base_id, 2
-    while vid in existing or (root / vid).exists():
-        vid, i = f"{base_id}-{i}", i + 1
-    return vid
+        entry = self.models.entries["openvoice-v2"]
+        ckpt = next(f for f in entry.files if f.path.endswith("checkpoint.pth"))
+        return VoiceCloner.shared(self.models.file_path(ckpt.path).parent, ckpt.sha256)
 
+    def create_cloned_voice(
+        self: VoiceService,
+        name: str,
+        reference: np.ndarray,
+        sample_rate: int,
+        consent: Consent | None,
+        identity: str = "real-person",
+        description: str = "",
+    ) -> VoiceProfile:
+        """Crée une voix clonée à partir d'un extrait de référence.
 
-def _cloner(self: VoiceService):
-    from voxshift.voice_engine.engines.openvoice.cloner import VoiceCloner
+        Confidentialité : l'extrait n'est jamais écrit sur disque ; seule l'empreinte
+        vocale (256 nombres) est enregistrée, avec la fiche de consentement.
+        """
+        import torch
 
-    entry = self.models.entries["openvoice-v2"]
-    ckpt = next(f for f in entry.files if f.path.endswith("checkpoint.pth"))
-    return VoiceCloner.shared(self.models.file_path(ckpt.path).parent, ckpt.sha256)
+        from voxshift.voice_engine.model_loader import sha256_file
 
-
-def create_cloned_voice(
-    self: VoiceService,
-    name: str,
-    reference: np.ndarray,
-    sample_rate: int,
-    consent: Consent | None,
-    identity: str = "real-person",
-    description: str = "",
-) -> VoiceProfile:
-    """Crée une voix clonée à partir d'un extrait de référence.
-
-    Confidentialité : l'extrait n'est jamais écrit sur disque ; seule l'empreinte
-    vocale (256 nombres) est enregistrée, avec la fiche de consentement.
-    """
-    import torch
-
-    from voxshift.voice_engine.model_loader import sha256_file
-
-    if identity not in ("real-person", "self"):
-        raise VoxShiftError(
-            "Le clonage concerne une voix réelle : « real-person » (autre personne) ou « self » (vous)."
+        if identity not in ("real-person", "self"):
+            raise VoxShiftError(
+                "Le clonage concerne une voix réelle : « real-person » (autre personne) ou « self » (vous)."
+            )
+        if identity == "real-person":
+            if consent is None:
+                raise ConsentRequiredError(
+                    "Le consentement explicite de la personne est obligatoire pour cloner sa voix."
+                )
+            consent.validate()
+        se = self._cloner().embedding(reference, sample_rate)
+        vid = _new_voice_id(name, self.profiles, self.user_dir)
+        dest = self.user_dir / vid
+        dest.mkdir(parents=True)
+        torch.save(se.cpu(), dest / "embedding.pt")
+        if consent and consent.evidence_file:
+            ev = Path(consent.evidence_file)
+            if ev.is_file():
+                shutil.copy2(ev, dest / f"consentement{ev.suffix}")
+                consent.evidence_file = f"consentement{ev.suffix}"
+        prof = VoiceProfile(
+            id=vid,
+            name=name,
+            category="Naturel personnalisé",
+            description=description
+            or "Voix clonée sans entraînement (OpenVoice V2) — conversion de fichiers et messages.",
+            engine="openvoice",
+            model="embedding.pt",
+            params={
+                "tau": 0.3,
+                "embedding_sha256": sha256_file(dest / "embedding.pt"),
+                "reference_seconds": round(len(reference) / sample_rate, 1),
+            },
+            identity=identity,
+            consent=consent,
+            license="Empreinte créée localement (OpenVoice V2, MIT)",
+            builtin=False,
+            directory=dest,
+            tags=["fichiers-seulement"],
         )
-    if identity == "real-person":
-        if consent is None:
-            raise ConsentRequiredError("Le consentement explicite de la personne est obligatoire pour cloner sa voix.")
-        consent.validate()
-    se = _cloner(self).embedding(reference, sample_rate)
-    vid = _new_voice_id(name, self.profiles, self.user_dir)
-    dest = self.user_dir / vid
-    dest.mkdir(parents=True)
-    torch.save(se.cpu(), dest / "embedding.pt")
-    if consent and consent.evidence_file:
-        ev = Path(consent.evidence_file)
-        if ev.is_file():
-            shutil.copy2(ev, dest / f"consentement{ev.suffix}")
-            consent.evidence_file = f"consentement{ev.suffix}"
-    prof = VoiceProfile(
-        id=vid,
-        name=name,
-        category="Naturel personnalisé",
-        description=description or "Voix clonée sans entraînement (OpenVoice V2) — conversion de fichiers et messages.",
-        engine="openvoice",
-        model="embedding.pt",
-        params={
-            "tau": 0.3,
-            "embedding_sha256": sha256_file(dest / "embedding.pt"),
-            "reference_seconds": round(len(reference) / sample_rate, 1),
-        },
-        identity=identity,
-        consent=consent,
-        license="Empreinte créée localement (OpenVoice V2, MIT)",
-        builtin=False,
-        directory=dest,
-        tags=["fichiers-seulement"],
-    )
-    (dest / "profile.yaml").write_text(
-        yaml.safe_dump(prof.to_yaml_dict(), allow_unicode=True, sort_keys=False), encoding="utf-8"
-    )
-    log.info("Voix clonée créée : %s (%.0f s de référence, extrait non conservé)", vid, len(reference) / sample_rate)
-    self.reload()
-    return self.get(vid)
+        (dest / "profile.yaml").write_text(
+            yaml.safe_dump(prof.to_yaml_dict(), allow_unicode=True, sort_keys=False), encoding="utf-8"
+        )
+        log.info(
+            "Voix clonée créée : %s (%.0f s de référence, extrait non conservé)", vid, len(reference) / sample_rate
+        )
+        self.reload()
+        return self.get(vid)
 
+    def clone_convert(
+        self: VoiceService, prof: VoiceProfile, audio: np.ndarray, sample_rate: int, progress=None
+    ) -> np.ndarray:
+        from voxshift.voice_engine.model_loader import safe_torch_load
 
-def clone_convert(
-    self: VoiceService, prof: VoiceProfile, audio: np.ndarray, sample_rate: int, progress=None
-) -> np.ndarray:
-    from voxshift.voice_engine.model_loader import safe_torch_load
-
-    prof.check_consent()
-    if prof.engine != "openvoice" or prof.directory is None:
-        raise VoxShiftError("Cette voix n'est pas une voix clonée.")
-    se = safe_torch_load(prof.directory / str(prof.model), prof.params.get("embedding_sha256"))
-    return _cloner(self).convert(audio, sample_rate, se, tau=float(prof.params.get("tau", 0.3)), progress=progress)
-
-
-VoiceService.create_cloned_voice = create_cloned_voice  # type: ignore[attr-defined]
-VoiceService.clone_convert = clone_convert  # type: ignore[attr-defined]
+        prof.check_consent()
+        if prof.engine != "openvoice" or prof.directory is None:
+            raise VoxShiftError("Cette voix n'est pas une voix clonée.")
+        se = safe_torch_load(prof.directory / str(prof.model), prof.params.get("embedding_sha256"))
+        return self._cloner().convert(audio, sample_rate, se, tau=float(prof.params.get("tau", 0.3)), progress=progress)

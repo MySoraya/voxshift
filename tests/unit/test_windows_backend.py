@@ -109,11 +109,12 @@ def test_streams_mono_float32_and_wasapi_conversion(win):
 def test_device_service_uses_windows_backend(win, home, monkeypatch):
     win()
     from voxshift.app.config import VoxShiftConfig
+    from voxshift.audio import platforms
     from voxshift.core.events import EventBus
     from voxshift.core.paths import get_paths
     from voxshift.services import device_service
 
-    monkeypatch.setattr(device_service, "IS_WINDOWS", True)
+    monkeypatch.setattr(platforms, "IS_WINDOWS", True)
     ds = device_service.DeviceService(get_paths(), EventBus(), lambda: VoxShiftConfig())
     assert ds.windows and ds.vmic_status().exists
     cap = ds.capture_factory()()

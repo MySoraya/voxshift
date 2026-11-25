@@ -39,6 +39,7 @@ class MainController:
         self.win = window
         self.player = AudioPlayer()
         self.studio_sample: np.ndarray | None = None
+        self.activation_confirmed = False
         self._demo: np.ndarray | None = None
 
     def status(self, text: str, ms: int = 6000) -> None:
@@ -50,7 +51,7 @@ class MainController:
             run_async(self.app.stop_processing, lambda _: self.status("Transformation arrêtée"))
             return
         cfg = self.app.config
-        if cfg.privacy.show_activation_warning and not getattr(self, "_warned", False):
+        if cfg.privacy.show_activation_warning and not self.activation_confirmed:
             r = QMessageBox.question(
                 self.win,
                 "Activer la transformation vocale",
@@ -60,7 +61,7 @@ class MainController:
             )
             if r != QMessageBox.Yes:
                 return
-            self._warned = True
+            self.activation_confirmed = True
         self.status("Démarrage…")
         done_msg = (
             "Mode appel actif : rechargez WhatsApp Web (F5) puis appelez — Chrome utilise VoxShift automatiquement"
@@ -236,7 +237,7 @@ class MainWindow(QMainWindow):
         if self.app.pipeline.running:
             self.ctrl.toggle_processing()
         else:
-            self.ctrl._warned = True  # l'utilisateur a déclenché lui-même l'action par son raccourci
+            self.ctrl.activation_confirmed = True  # l'utilisateur a déclenché lui-même l'action par son raccourci
             self.ctrl.toggle_processing(call_mode=True)
 
     def closeEvent(self, event) -> None:

@@ -182,7 +182,7 @@ class CloneDialog(QDialog):
         self.status.setText("Calcul de l'empreinte vocale…")
 
         def work():
-            self.app._ensure_torch()
+            self.app.ensure_torch()
             return self.app.voices.create_cloned_voice(name, audio, 48000, consent, identity)
 
         def done(prof):
@@ -250,7 +250,7 @@ class ConvertDialog(QDialog):
             self.relay.fire.emit(lambda: self.progress.setValue(int(f * 100)))
 
         def work():
-            self.app._ensure_torch()
+            self.app.ensure_torch()
             return self.app.voices.clone_convert(self.prof, audio, 48000, progress=prog)
 
         def done(y):
