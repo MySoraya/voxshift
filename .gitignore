@@ -15,3 +15,4 @@ assets/samples/*.wav
 .coverage
 dist/
 build/
+dist/

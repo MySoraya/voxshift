@@ -127,9 +127,18 @@ Type=Application
 Name=VoxShift
 Comment=Transformation vocale en temps réel (micro virtuel)
 Exec=$ROOT/scripts/start.sh
-Icon=audio-input-microphone
+Icon=$ROOT/assets/voxshift.svg
 Terminal=false
 Categories=AudioVideo;Audio;
+Actions=call;bypass;
+
+[Desktop Action call]
+Name=Mode appel (marche/arrêt)
+Exec=$VENV/bin/voxshift-cli control call
+
+[Desktop Action bypass]
+Name=Voix originale / transformée
+Exec=$VENV/bin/voxshift-cli control bypass
 EOF
   ok "raccourci créé"
 fi
