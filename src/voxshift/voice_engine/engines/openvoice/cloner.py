@@ -16,8 +16,8 @@ from __future__ import annotations
 import json
 import logging
 import threading
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
 import torch
@@ -34,7 +34,7 @@ MIN_REFERENCE_S = 5.0
 SEGMENT_S = 15.0
 OVERLAP_S = 0.5
 
-_cache: dict[str, "VoiceCloner"] = {}
+_cache: dict[str, VoiceCloner] = {}
 _cache_lock = threading.Lock()
 
 
@@ -44,7 +44,9 @@ class VoiceCloner:
 
         model_dir = Path(model_dir)
         if not (model_dir / "checkpoint.pth").is_file():
-            raise EngineUnavailableError("Modèle OpenVoice V2 absent.", hint="voxshift-cli models download openvoice-v2")
+            raise EngineUnavailableError(
+                "Modèle OpenVoice V2 absent.", hint="voxshift-cli models download openvoice-v2"
+            )
         cfg = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
         d = cfg["data"]
         self.sr = int(d["sampling_rate"])
@@ -56,7 +58,7 @@ class VoiceCloner:
         self.net = net.eval()
 
     @classmethod
-    def shared(cls, model_dir: Path, sha256: str | None = None) -> "VoiceCloner":
+    def shared(cls, model_dir: Path, sha256: str | None = None) -> VoiceCloner:
         key = str(Path(model_dir).resolve())
         with _cache_lock:
             if key not in _cache:
@@ -64,7 +66,9 @@ class VoiceCloner:
             return _cache[key]
 
     def _spec(self, x: np.ndarray) -> torch.Tensor:
-        return spectrogram(torch.from_numpy(np.ascontiguousarray(x, dtype=np.float32))[None], self.n_fft, self.hop, self.win)
+        return spectrogram(
+            torch.from_numpy(np.ascontiguousarray(x, dtype=np.float32))[None], self.n_fft, self.hop, self.win
+        )
 
     @torch.inference_mode()
     def embedding(self, audio: np.ndarray, sample_rate: int) -> torch.Tensor:
@@ -73,15 +77,22 @@ class VoiceCloner:
         voiced = _trim_silence(x, self.sr)
         if len(voiced) / self.sr < MIN_REFERENCE_S:
             raise ModelError(
-                f"Extrait de référence trop court ({len(voiced)/self.sr:.0f} s de parole utile).",
+                f"Extrait de référence trop court ({len(voiced) / self.sr:.0f} s de parole utile).",
                 hint=f"Enregistrez au moins {MIN_REFERENCE_S:.0f} s de parole (idéalement 30 s), sans musique ni bruit.",
             )
         peak = float(np.max(np.abs(voiced))) or 1.0
         return self.net.ref_enc(self._spec(voiced / peak * 0.9).transpose(1, 2)).unsqueeze(-1).float()
 
     @torch.inference_mode()
-    def convert(self, audio: np.ndarray, sample_rate: int, target_se: torch.Tensor, tau: float = 0.3,
-                source_se: torch.Tensor | None = None, progress: Callable[[float], None] | None = None) -> np.ndarray:
+    def convert(
+        self,
+        audio: np.ndarray,
+        sample_rate: int,
+        target_se: torch.Tensor,
+        tau: float = 0.3,
+        source_se: torch.Tensor | None = None,
+        progress: Callable[[float], None] | None = None,
+    ) -> np.ndarray:
         """Convertit ``audio`` vers le timbre ``target_se`` ; renvoie un signal à ``sample_rate``."""
         x = resample(np.asarray(audio, dtype=np.float32), sample_rate, self.sr)
         if len(x) < self.n_fft:
@@ -98,7 +109,9 @@ class VoiceCloner:
         for i, s in enumerate(starts):
             chunk = x[s : s + seg]
             sp = self._spec(chunk)
-            y = self.net.voice_conversion(sp, torch.LongTensor([sp.shape[-1]]), source_se, target_se, tau=tau)[0][0, 0].numpy()
+            y = self.net.voice_conversion(sp, torch.LongTensor([sp.shape[-1]]), source_se, target_se, tau=tau)[0][
+                0, 0
+            ].numpy()
             y = y[: len(chunk)]
             w = np.ones(len(y), dtype=np.float32)
             if s > 0:
@@ -111,7 +124,7 @@ class VoiceCloner:
                 progress((i + 1) / len(starts))
         out /= np.maximum(weight, 1e-3)
         # Niveau : même intensité moyenne que l'original
-        rin, rout = float(np.sqrt(np.mean(x ** 2))), float(np.sqrt(np.mean(out ** 2)))
+        rin, rout = float(np.sqrt(np.mean(x**2))), float(np.sqrt(np.mean(out**2)))
         if rout > 1e-5:
             out *= min(4.0, rin / rout)
         peak = float(np.max(np.abs(out))) if out.size else 0.0
@@ -131,6 +144,6 @@ def _trim_silence(x: np.ndarray, sr: int, frame_ms: int = 30, rel_db: float = -3
     if k == 0:
         return x
     frames = x[: k * n].reshape(k, n)
-    e = 10 * np.log10(np.mean(frames ** 2, axis=1) + 1e-12)
+    e = 10 * np.log10(np.mean(frames**2, axis=1) + 1e-12)
     keep = e > (e.max() + rel_db)
     return frames[keep].reshape(-1) if keep.any() else x

@@ -19,8 +19,13 @@ def vmic(tmp_path):
 
     pa = Pactl()
     before = (pa.default_source(), pa.default_sink())
-    vm = VirtualMicrophone(tmp_path / "vmic.json", pa, sink_name="voxshift_test_sink", source_name="voxshift_test_mic",
-                           description="VoxShift Test Microphone")
+    vm = VirtualMicrophone(
+        tmp_path / "vmic.json",
+        pa,
+        sink_name="voxshift_test_sink",
+        source_name="voxshift_test_mic",
+        description="VoxShift Test Microphone",
+    )
     yield vm
     vm.remove()
     assert (pa.default_source(), pa.default_sink()) == before  # configuration restaurée

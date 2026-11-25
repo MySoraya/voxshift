@@ -4,8 +4,22 @@ from __future__ import annotations
 
 import numpy as np
 from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout, QInputDialog,
-                               QLabel, QMessageBox, QPushButton, QRadioButton, QSlider, QSpinBox, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QInputDialog,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QRadioButton,
+    QSlider,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
 
 from voxshift.core.events import Event, EventType
 from voxshift.ui.common import LevelMeter, Recorder, error_text, h1, muted, repeat_timer, run_async
@@ -19,7 +33,7 @@ class _Relay(QObject):
 def _slider(lo: float, hi: float, step: float, value: float) -> tuple[QSlider, QLabel]:
     s = QSlider(Qt.Horizontal)
     s.setRange(int(lo / step), int(hi / step))
-    s.setValue(int(round(value / step)))
+    s.setValue(round(value / step))
     s._step = step  # type: ignore[attr-defined]
     lab = QLabel(f"{value:g}")
     lab.setMinimumWidth(48)
@@ -40,8 +54,12 @@ class StudioPage(QWidget):
         root = QVBoxLayout(self)
         root.setContentsMargins(24, 20, 24, 20)
         root.addWidget(h1("Studio vocal"))
-        root.addWidget(muted("Testez votre micro et réglez la voix sans passer par WhatsApp. "
-                             "Les enregistrements du Studio restent en mémoire et ne sont jamais écrits sur disque."))
+        root.addWidget(
+            muted(
+                "Testez votre micro et réglez la voix sans passer par WhatsApp. "
+                "Les enregistrements du Studio restent en mémoire et ne sont jamais écrits sur disque."
+            )
+        )
         cols = QHBoxLayout()
         root.addLayout(cols, 1)
         left = QVBoxLayout()
@@ -126,8 +144,12 @@ class StudioPage(QWidget):
         self.form.addRow("Suivi d'intensité", self._pair(self.rms_mix, l4))
         self.form.addRow("Timbre de locuteur (RVC)", self.speaker)
         self.form.addRow("", self.monotone)
-        self.form.addRow(muted("Suivi d'intensité : 0 = garde exactement le rythme et les accents de votre voix ; "
-                               "1 = dynamique du modèle. Les réglages s'appliquent immédiatement, sans redémarrage."))
+        self.form.addRow(
+            muted(
+                "Suivi d'intensité : 0 = garde exactement le rythme et les accents de votre voix ; "
+                "1 = dynamique du modèle. Les réglages s'appliquent immédiatement, sans redémarrage."
+            )
+        )
         brow = QHBoxLayout()
         b_save = QPushButton("Enregistrer comme voix personnalisée…")
         b_save.clicked.connect(self.save_custom)
@@ -187,10 +209,10 @@ class StudioPage(QWidget):
             if spec and spec.profile_id == prof.id:
                 p.update(spec.params)
             self.pitch_mode.setCurrentIndex(max(0, self.pitch_mode.findData(p.get("pitch_mode", "relative"))))
-            self.semitones.setValue(int(round(float(p.get("semitones", 0)) / 0.5)))
-            self.target.setValue(int(round(float(p.get("target_f0_hz", 200)) / 5)))
-            self.formant.setValue(int(round(float(p.get("formant_shift", 0)) / 0.25)))
-            self.rms_mix.setValue(int(round(float(p.get("rms_mix_rate", self.app.config.engine.rms_mix_rate)) / 0.05)))
+            self.semitones.setValue(round(float(p.get("semitones", 0)) / 0.5))
+            self.target.setValue(round(float(p.get("target_f0_hz", 200)) / 5))
+            self.formant.setValue(round(float(p.get("formant_shift", 0)) / 0.25))
+            self.rms_mix.setValue(round(float(p.get("rms_mix_rate", self.app.config.engine.rms_mix_rate)) / 0.05))
             self.speaker.setValue(int(p.get("speaker_id", 0)))
             self.speaker.setEnabled(prof.engine == "rvc")
             self.monotone.setChecked(bool(p.get("monotone") or p.get("robot")))
@@ -206,7 +228,9 @@ class StudioPage(QWidget):
         prof = self.app.current_profile
         if prof is None:
             return
-        name, ok = QInputDialog.getText(self, "Voix personnalisée", "Nom de la nouvelle voix :", text=f"{prof.name} (perso)")
+        name, ok = QInputDialog.getText(
+            self, "Voix personnalisée", "Nom de la nouvelle voix :", text=f"{prof.name} (perso)"
+        )
         if ok and name.strip():
             try:
                 newp = self.app.voices.save_custom_profile(prof, name.strip(), self.current_params())
@@ -237,8 +261,11 @@ class StudioPage(QWidget):
                 self.b_rec.setText("● Enregistrer 6 s")
                 if self.sample is not None:
                     peak = float(np.max(np.abs(audio)))
-                    self.sample_label.setText(f"Enregistrement en mémoire : {len(audio)/48000:.1f} s, crête {20*np.log10(max(peak,1e-9)):.0f} dBFS")
+                    self.sample_label.setText(
+                        f"Enregistrement en mémoire : {len(audio) / 48000:.1f} s, crête {20 * np.log10(max(peak, 1e-9)):.0f} dBFS"
+                    )
                     self.ctrl.studio_sample = self.sample
+
             self.relay.fire.emit(ui)
 
         self.recorder.record(dev.name, 6.0, done)
@@ -306,6 +333,7 @@ class StudioPage(QWidget):
                 self.app.update_config("calibration", user_f0_hz=round(f0, 1))
                 self.app.converter.update_params({"user_f0_hz": round(f0, 1)})
                 self.refresh()
+
             self.relay.fire.emit(ui)
 
         self.recorder.record(dev.name, 6.0, done)
@@ -322,8 +350,11 @@ class StudioPage(QWidget):
         except Exception as exc:
             self.mic_label.setText(f"Micro indisponible : {error_text(exc)}")
         f0 = self.app.config.calibration.user_f0_hz
-        self.cal_label.setText(f"Hauteur moyenne enregistrée : {f0:.0f} Hz. Les voix « hauteur cible » s'y adaptent."
-                               if f0 else "Non calibrée : la hauteur est estimée en continu pendant que vous parlez.")
+        self.cal_label.setText(
+            f"Hauteur moyenne enregistrée : {f0:.0f} Hz. Les voix « hauteur cible » s'y adaptent."
+            if f0
+            else "Non calibrée : la hauteur est estimée en continu pendant que vous parlez."
+        )
         self.load_profile_params()
 
     def _tick(self) -> None:
@@ -334,12 +365,19 @@ class StudioPage(QWidget):
         if ev.type == EventType.PIPELINE_STATS:
             s = ev.get("stats")
             self.meter.set_level(s.input_rms_db, s.input_peak_db)
-            self.live_label.setText(f"{s.engine_display} · latence ≈ {s.est_latency_ms:.0f} ms · coupures {s.underruns}")
+            self.live_label.setText(
+                f"{s.engine_display} · latence ≈ {s.est_latency_ms:.0f} ms · coupures {s.underruns}"
+            )
         elif ev.type == EventType.PIPELINE_STARTED:
             self.b_live.setText("■ Arrêter le traitement")
             self._monitor_changed()
         elif ev.type == EventType.PIPELINE_STOPPED:
             self.b_live.setText("▶ Activer le traitement")
             self.live_label.setText("")
-        elif ev.type in (EventType.ENGINE_READY, EventType.VOICE_SELECTED, EventType.CONFIG_CHANGED, EventType.DEVICES_CHANGED):
+        elif ev.type in (
+            EventType.ENGINE_READY,
+            EventType.VOICE_SELECTED,
+            EventType.CONFIG_CHANGED,
+            EventType.DEVICES_CHANGED,
+        ):
             self.refresh()

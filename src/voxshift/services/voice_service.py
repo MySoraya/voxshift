@@ -62,7 +62,9 @@ class Consent:
     evidence_file: str | None = None  # justificatif (copié dans le dossier de la voix)
 
     def validate(self) -> None:
-        missing = [k for k in ("subject_name", "granted_on", "scope", "declared_by") if not str(getattr(self, k) or "").strip()]
+        missing = [
+            k for k in ("subject_name", "granted_on", "scope", "declared_by") if not str(getattr(self, k) or "").strip()
+        ]
         if missing:
             raise ConsentRequiredError("Consentement incomplet : " + ", ".join(missing))
         try:
@@ -252,8 +254,11 @@ class VoiceService:
         cfg = self.config_provider()
         g: dict[str, Any] = {"user_f0_hz": cfg.calibration.user_f0_hz}
         if engine == "rvc":
-            g.update(f0_method=cfg.engine.f0_method, rms_mix_rate=cfg.engine.rms_mix_rate,
-                     silence_threshold_db=cfg.engine.silence_threshold_db)
+            g.update(
+                f0_method=cfg.engine.f0_method,
+                rms_mix_rate=cfg.engine.rms_mix_rate,
+                silence_threshold_db=cfg.engine.silence_threshold_db,
+            )
         return g
 
     def engine_spec(self, prof: VoiceProfile, override_engine: str | None = None) -> EngineSpec:
@@ -262,7 +267,8 @@ class VoiceService:
         if prof.engine == "openvoice":
             raise VoxShiftError(
                 f"« {prof.name} » est une voix clonée : sur cet ordinateur elle sert uniquement à convertir des enregistrements.",
-                hint="Mesuré : OpenVoice est 1 à 1,5 fois trop lent pour un appel en direct sans GPU. Utilisez « Convertir… ».")
+                hint="Mesuré : OpenVoice est 1 à 1,5 fois trop lent pour un appel en direct sans GPU. Utilisez « Convertir… ».",
+            )
         cfg = self.config_provider()
         engine = override_engine or prof.engine
         if cfg.engine.mode == "remote" and engine == "rvc":
@@ -282,10 +288,22 @@ class VoiceService:
             fb_label = "repli IA temps réel" if fb_engine == "llvc" else "repli DSP"
             fb_fallback = None
             if fb_engine != "dsp":  # dernier recours : DSP
-                fb_fallback = EngineSpec("dsp", {**self._global_params("dsp"), **(prof.fallback.get("dsp_params") or {})},
-                                         {}, prof.id, f"{prof.name} (repli DSP)")
-            fallback = EngineSpec(fb_engine, fb_params, self._context(fb_engine, prof), prof.id,
-                                  f"{prof.name} ({fb_label})", None, fb_fallback)
+                fb_fallback = EngineSpec(
+                    "dsp",
+                    {**self._global_params("dsp"), **(prof.fallback.get("dsp_params") or {})},
+                    {},
+                    prof.id,
+                    f"{prof.name} (repli DSP)",
+                )
+            fallback = EngineSpec(
+                fb_engine,
+                fb_params,
+                self._context(fb_engine, prof),
+                prof.id,
+                f"{prof.name} ({fb_label})",
+                None,
+                fb_fallback,
+            )
         block = cfg.engine.block_ms or prof.block_ms
         return EngineSpec(engine, params, context, prof.id, prof.name, block, fallback)
 
@@ -301,9 +319,17 @@ class VoiceService:
         return context
 
     # --------------------------------------------------------------- import
-    def import_rvc_model(self, name: str, category: str, description: str, pth_file: Path,
-                         consent: Consent | None, identity: str, index_file: Path | None = None,
-                         params: dict[str, Any] | None = None) -> VoiceProfile:
+    def import_rvc_model(
+        self,
+        name: str,
+        category: str,
+        description: str,
+        pth_file: Path,
+        consent: Consent | None,
+        identity: str,
+        index_file: Path | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> VoiceProfile:
         """Importe un modèle RVC (.pth) entraîné ailleurs.
 
         Pour une voix de personne réelle (``identity='real-person'``), une fiche
@@ -345,12 +371,26 @@ class VoiceService:
                 shutil.copy2(ev, dest / f"consentement{ev.suffix}")
                 consent.evidence_file = f"consentement{ev.suffix}"
         prof = VoiceProfile(
-            id=vid, name=name, category=category or "Naturel personnalisé", description=description,
-            engine="rvc", model="model.pth", params=p,
-            fallback={"engine": "dsp", "params": {"pitch_mode": p.get("pitch_mode"), "semitones": p.get("semitones", 0.0)}},
-            identity=identity, consent=consent, license="Modèle fourni par l'utilisateur", builtin=False, directory=dest,
+            id=vid,
+            name=name,
+            category=category or "Naturel personnalisé",
+            description=description,
+            engine="rvc",
+            model="model.pth",
+            params=p,
+            fallback={
+                "engine": "dsp",
+                "params": {"pitch_mode": p.get("pitch_mode"), "semitones": p.get("semitones", 0.0)},
+            },
+            identity=identity,
+            consent=consent,
+            license="Modèle fourni par l'utilisateur",
+            builtin=False,
+            directory=dest,
         )
-        (dest / "profile.yaml").write_text(yaml.safe_dump(prof.to_yaml_dict(), allow_unicode=True, sort_keys=False), encoding="utf-8")
+        (dest / "profile.yaml").write_text(
+            yaml.safe_dump(prof.to_yaml_dict(), allow_unicode=True, sort_keys=False), encoding="utf-8"
+        )
         log.info("Voix importée : %s (%s, %d Hz)", vid, loaded.version, loaded.tgt_sr)
         self.reload()
         return self.get(vid)
@@ -365,17 +405,29 @@ class VoiceService:
         dest.mkdir(parents=True)
         merged = dict(base.params)
         merged.update(params)
-        prof = VoiceProfile(id=vid, name=name, category="Naturel personnalisé",
-                            description=f"Réglage personnalisé dérivé de « {base.name} »",
-                            engine=base.engine, model=base.model if base.builtin else None, params=merged,
-                            fallback=base.fallback, identity=base.identity, consent=base.consent,
-                            license=base.license, builtin=False, directory=dest)
+        prof = VoiceProfile(
+            id=vid,
+            name=name,
+            category="Naturel personnalisé",
+            description=f"Réglage personnalisé dérivé de « {base.name} »",
+            engine=base.engine,
+            model=base.model if base.builtin else None,
+            params=merged,
+            fallback=base.fallback,
+            identity=base.identity,
+            consent=base.consent,
+            license=base.license,
+            builtin=False,
+            directory=dest,
+        )
         if not base.builtin and base.directory and base.model:
             shutil.copy2(base.directory / base.model, dest / base.model)
             prof.model = base.model
         elif base.builtin:
             prof.model = base.model
-        (dest / "profile.yaml").write_text(yaml.safe_dump(prof.to_yaml_dict(), allow_unicode=True, sort_keys=False), encoding="utf-8")
+        (dest / "profile.yaml").write_text(
+            yaml.safe_dump(prof.to_yaml_dict(), allow_unicode=True, sort_keys=False), encoding="utf-8"
+        )
         self.reload()
         return self.get(vid)
 
@@ -387,7 +439,9 @@ class VoiceService:
         self.reload()
 
     # ------------------------------------------------------------ préécoute
-    def render_preview(self, prof: VoiceProfile, audio: np.ndarray, converter_factory, sample_rate: int = 48000) -> np.ndarray:
+    def render_preview(
+        self, prof: VoiceProfile, audio: np.ndarray, converter_factory, sample_rate: int = 48000
+    ) -> np.ndarray:
         """Rend hors-ligne un extrait avec le moteur du profil (même code que le temps réel)."""
         spec = self.engine_spec(prof)
         engine = converter_factory(spec)
@@ -412,7 +466,7 @@ def _new_voice_id(name: str, existing, root: Path) -> str:
     return vid
 
 
-def _cloner(self: "VoiceService"):
+def _cloner(self: VoiceService):
     from voxshift.voice_engine.engines.openvoice.cloner import VoiceCloner
 
     entry = self.models.entries["openvoice-v2"]
@@ -420,8 +474,15 @@ def _cloner(self: "VoiceService"):
     return VoiceCloner.shared(self.models.file_path(ckpt.path).parent, ckpt.sha256)
 
 
-def create_cloned_voice(self: "VoiceService", name: str, reference: np.ndarray, sample_rate: int,
-                        consent: "Consent | None", identity: str = "real-person", description: str = "") -> VoiceProfile:
+def create_cloned_voice(
+    self: VoiceService,
+    name: str,
+    reference: np.ndarray,
+    sample_rate: int,
+    consent: Consent | None,
+    identity: str = "real-person",
+    description: str = "",
+) -> VoiceProfile:
     """Crée une voix clonée à partir d'un extrait de référence.
 
     Confidentialité : l'extrait n'est jamais écrit sur disque ; seule l'empreinte
@@ -432,7 +493,9 @@ def create_cloned_voice(self: "VoiceService", name: str, reference: np.ndarray, 
     from voxshift.voice_engine.model_loader import sha256_file
 
     if identity not in ("real-person", "self"):
-        raise VoxShiftError("Le clonage concerne une voix réelle : « real-person » (autre personne) ou « self » (vous).")
+        raise VoxShiftError(
+            "Le clonage concerne une voix réelle : « real-person » (autre personne) ou « self » (vous)."
+        )
     if identity == "real-person":
         if consent is None:
             raise ConsentRequiredError("Le consentement explicite de la personne est obligatoire pour cloner sa voix.")
@@ -448,21 +511,35 @@ def create_cloned_voice(self: "VoiceService", name: str, reference: np.ndarray, 
             shutil.copy2(ev, dest / f"consentement{ev.suffix}")
             consent.evidence_file = f"consentement{ev.suffix}"
     prof = VoiceProfile(
-        id=vid, name=name, category="Naturel personnalisé",
+        id=vid,
+        name=name,
+        category="Naturel personnalisé",
         description=description or "Voix clonée sans entraînement (OpenVoice V2) — conversion de fichiers et messages.",
-        engine="openvoice", model="embedding.pt",
-        params={"tau": 0.3, "embedding_sha256": sha256_file(dest / "embedding.pt"),
-                "reference_seconds": round(len(reference) / sample_rate, 1)},
-        identity=identity, consent=consent, license="Empreinte créée localement (OpenVoice V2, MIT)",
-        builtin=False, directory=dest, tags=["fichiers-seulement"],
+        engine="openvoice",
+        model="embedding.pt",
+        params={
+            "tau": 0.3,
+            "embedding_sha256": sha256_file(dest / "embedding.pt"),
+            "reference_seconds": round(len(reference) / sample_rate, 1),
+        },
+        identity=identity,
+        consent=consent,
+        license="Empreinte créée localement (OpenVoice V2, MIT)",
+        builtin=False,
+        directory=dest,
+        tags=["fichiers-seulement"],
     )
-    (dest / "profile.yaml").write_text(yaml.safe_dump(prof.to_yaml_dict(), allow_unicode=True, sort_keys=False), encoding="utf-8")
+    (dest / "profile.yaml").write_text(
+        yaml.safe_dump(prof.to_yaml_dict(), allow_unicode=True, sort_keys=False), encoding="utf-8"
+    )
     log.info("Voix clonée créée : %s (%.0f s de référence, extrait non conservé)", vid, len(reference) / sample_rate)
     self.reload()
     return self.get(vid)
 
 
-def clone_convert(self: "VoiceService", prof: VoiceProfile, audio: np.ndarray, sample_rate: int, progress=None) -> np.ndarray:
+def clone_convert(
+    self: VoiceService, prof: VoiceProfile, audio: np.ndarray, sample_rate: int, progress=None
+) -> np.ndarray:
     from voxshift.voice_engine.model_loader import safe_torch_load
 
     prof.check_consent()

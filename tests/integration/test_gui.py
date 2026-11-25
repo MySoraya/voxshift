@@ -35,13 +35,16 @@ def test_library_lists_voices_with_honest_badges(window):
 
     page = window.pages[1]
     texts = [w.text() for w in page.list_host.findChildren(QLabel)]
-    assert any("IA" == t for t in texts) and any("DSP" == t for t in texts)
+    assert any(t == "IA" for t in texts) and any(t == "DSP" for t in texts)
     assert any("Féminin naturel" in t for t in texts)
 
 
 def test_select_voice_from_library(window, qtbot):
     window.ctrl.select_voice("dsp-grave")
-    qtbot.waitUntil(lambda: window.app.converter.spec is not None and window.app.converter.spec.profile_id == "dsp-grave", timeout=10000)
+    qtbot.waitUntil(
+        lambda: window.app.converter.spec is not None and window.app.converter.spec.profile_id == "dsp-grave",
+        timeout=10000,
+    )
     assert window.app.converter.engine.name == "dsp"
 
 

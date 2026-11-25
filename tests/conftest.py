@@ -20,7 +20,9 @@ SR = 48000
 
 def pytest_collection_modifyitems(config, items):
     pw = os.environ.get("VOXSHIFT_TEST_PIPEWIRE") == "1"
-    models_ok = (REPO / "models/base/hubert_base/pytorch_model.bin").is_file() and (REPO / "models/base/pretrained_v2/f0G40k.pth").is_file()
+    models_ok = (REPO / "models/base/hubert_base/pytorch_model.bin").is_file() and (
+        REPO / "models/base/pretrained_v2/f0G40k.pth"
+    ).is_file()
     for item in items:
         if "pipewire" in item.keywords and not pw:
             item.add_marker(pytest.mark.skip(reason="test PipeWire réel : définir VOXSHIFT_TEST_PIPEWIRE=1"))

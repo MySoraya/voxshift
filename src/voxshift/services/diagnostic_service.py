@@ -55,8 +55,11 @@ class DiagnosticReport:
         return "\n".join(lines)
 
     def to_json(self) -> str:
-        return json.dumps({"created_at": self.created_at, "checks": [asdict(c) for c in self.checks], "hardware": self.hardware},
-                          ensure_ascii=False, indent=2)
+        return json.dumps(
+            {"created_at": self.created_at, "checks": [asdict(c) for c in self.checks], "hardware": self.hardware},
+            ensure_ascii=False,
+            indent=2,
+        )
 
 
 PY_DEPS = [
@@ -96,8 +99,12 @@ class DiagnosticService:
         except OSError:
             pass
         distro = osr.get("PRETTY_NAME", platform.platform())
-        rep.add("Système", "ok" if osr.get("ID") == "ubuntu" else "warn", distro,
-                "VoxShift est testé sur Ubuntu 24.04 ; d'autres distributions avec PipeWire devraient fonctionner.")
+        rep.add(
+            "Système",
+            "ok" if osr.get("ID") == "ubuntu" else "warn",
+            distro,
+            "VoxShift est testé sur Ubuntu 24.04 ; d'autres distributions avec PipeWire devraient fonctionner.",
+        )
         from voxshift.voice_engine.inference import detect_hardware
 
         hw = detect_hardware()
@@ -114,7 +121,7 @@ class DiagnosticService:
             "Processeur": cpu_name,
             "Cœurs / threads": f"{hw.physical_cores} / {hw.cpu_threads}",
             "Jeux d'instructions": ", ".join(hw.cpu_flags),
-            "RAM totale / disponible": f"{vm.total/1e9:.1f} Go / {vm.available/1e9:.1f} Go",
+            "RAM totale / disponible": f"{vm.total / 1e9:.1f} Go / {vm.available / 1e9:.1f} Go",
             "GPU CUDA": hw.cuda_device or "aucun",
             "nvidia-smi": hw.nvidia_smi or "absent",
             "PyTorch": hw.torch_version or "absent",
@@ -122,10 +129,19 @@ class DiagnosticService:
             "Session graphique": f"{_env('XDG_SESSION_TYPE')} ({_env('XDG_CURRENT_DESKTOP')})",
         }
         gpu_detail = hw.cuda_device or "aucun GPU NVIDIA/CUDA : inférence sur CPU"
-        rep.add("Accélération IA", "ok" if hw.cuda_available else "info", gpu_detail,
-                "Le mode distant permet d'utiliser plus tard un serveur GPU.")
+        rep.add(
+            "Accélération IA",
+            "ok" if hw.cuda_available else "info",
+            gpu_detail,
+            "Le mode distant permet d'utiliser plus tard un serveur GPU.",
+        )
         if vm.available < 1.5e9:
-            rep.add("Mémoire", "warn", f"{vm.available/1e9:.1f} Go disponibles", "Fermez des applications : le moteur IA utilise ~1 Go.")
+            rep.add(
+                "Mémoire",
+                "warn",
+                f"{vm.available / 1e9:.1f} Go disponibles",
+                "Fermez des applications : le moteur IA utilise ~1 Go.",
+            )
 
     def _python(self, rep: DiagnosticReport) -> None:
         v = sys.version_info
@@ -136,9 +152,12 @@ class DiagnosticService:
                 ver = getattr(m, "__version__", "")
                 rep.add(f"Dépendance {mod}", "ok", f"{ver} ({role})")
             except Exception as exc:
-                rep.add(f"Dépendance {mod}", "error" if required else "info",
-                        f"absente ({role})" if isinstance(exc, ImportError) else f"erreur : {exc}",
-                        "Relancez ./scripts/install.sh" if required else "")
+                rep.add(
+                    f"Dépendance {mod}",
+                    "error" if required else "info",
+                    f"absente ({role})" if isinstance(exc, ImportError) else f"erreur : {exc}",
+                    "Relancez ./scripts/install.sh" if required else "",
+                )
 
     # ------------------------------------------------------------------- audio
     def _audio(self, rep: DiagnosticReport, test_signal: bool) -> None:
@@ -153,29 +172,48 @@ class DiagnosticService:
             except Exception as exc:
                 rep.add("sounddevice / PortAudio", "error", str(exc), "Relancez scripts\\install.ps1")
             st = ds.vmic_status()
-            rep.add("Câble virtuel VB-CABLE", "ok" if st and st.exists else "error",
-                    st.detail if st and st.exists else "non installé", "Installez VB-CABLE : https://vb-audio.com/Cable/")
+            rep.add(
+                "Câble virtuel VB-CABLE",
+                "ok" if st and st.exists else "error",
+                st.detail if st and st.exists else "non installé",
+                "Installez VB-CABLE : https://vb-audio.com/Cable/",
+            )
             ins = ds.inputs()
             rep.add("Microphones", "ok" if ins else "error", ", ".join(d.description for d in ins) or "aucun")
             return
         for tool in ("pactl", "pw-cli", "wpctl"):
-            rep.add(f"Outil {tool}", "ok" if shutil.which(tool) else ("error" if tool == "pactl" else "info"),
-                    shutil.which(tool) or "absent", "sudo apt install pulseaudio-utils" if tool == "pactl" else "")
-        rep.add("libpulse-simple", "ok" if pulse_simple.available() else "error",
-                "chargée" if pulse_simple.available() else "introuvable", "sudo apt install libpulse0")
+            rep.add(
+                f"Outil {tool}",
+                "ok" if shutil.which(tool) else ("error" if tool == "pactl" else "info"),
+                shutil.which(tool) or "absent",
+                "sudo apt install pulseaudio-utils" if tool == "pactl" else "",
+            )
+        rep.add(
+            "libpulse-simple",
+            "ok" if pulse_simple.available() else "error",
+            "chargée" if pulse_simple.available() else "introuvable",
+            "sudo apt install libpulse0",
+        )
         for unit in ("pipewire", "pipewire-pulse", "wireplumber"):
             state = _systemctl_user(unit)
             if state:
-                rep.add(f"Service {unit}", "ok" if state == "active" else "warn", state,
-                        f"systemctl --user restart {unit}")
+                rep.add(
+                    f"Service {unit}", "ok" if state == "active" else "warn", state, f"systemctl --user restart {unit}"
+                )
         server = ds.server()
         if server is None:
-            rep.add("Serveur audio", "error", "injoignable", "systemctl --user restart pipewire pipewire-pulse wireplumber")
+            rep.add(
+                "Serveur audio", "error", "injoignable", "systemctl --user restart pipewire pipewire-pulse wireplumber"
+            )
             return
         rep.add("Serveur audio", "ok", f"{server.name} {server.version}")
         ins = ds.inputs()
-        rep.add("Microphones", "ok" if ins else "error", ", ".join(d.description for d in ins) or "aucun",
-                "Branchez un micro ou vérifiez les réglages Son de GNOME.")
+        rep.add(
+            "Microphones",
+            "ok" if ins else "error",
+            ", ".join(d.description for d in ins) or "aucun",
+            "Branchez un micro ou vérifiez les réglages Son de GNOME.",
+        )
         try:
             cur = ds.current_input()
             rep.add("Micro utilisé", "ok", cur.description)
@@ -191,8 +229,12 @@ class DiagnosticService:
             rep.add("Micro virtuel", "ok", detail)
             if test_signal:
                 ok, msg = ds.verify_vmic()
-                rep.add("Transmission du micro virtuel", "ok" if ok else "error", msg,
-                        "Supprimez puis recréez le micro virtuel (Paramètres).")
+                rep.add(
+                    "Transmission du micro virtuel",
+                    "ok" if ok else "error",
+                    msg,
+                    "Supprimez puis recréez le micro virtuel (Paramètres).",
+                )
         else:
             rep.add("Micro virtuel", "info", "absent (créé au démarrage du traitement)")
 
@@ -206,16 +248,22 @@ class DiagnosticService:
             elif s.verified is False:
                 rep.add(f"Modèle {e.id}", "error", s.problem, "Supprimez le fichier puis retéléchargez-le.")
             else:
-                rep.add(f"Modèle {e.id}", "warn" if e.required else "info",
-                        f"non téléchargé ({e.total_size/1e6:.0f} Mo)",
-                        "./scripts/start.sh --download-models ou bouton « Télécharger » ici.")
+                rep.add(
+                    f"Modèle {e.id}",
+                    "warn" if e.required else "info",
+                    f"non téléchargé ({e.total_size / 1e6:.0f} Mo)",
+                    "./scripts/start.sh --download-models ou bouton « Télécharger » ici.",
+                )
 
     def _engines(self, rep: DiagnosticReport) -> None:
         for info in self.app.registry.all():
             av = info.availability()
             kind = "IA" if info.is_ai else "non-IA"
-            rep.add(f"Moteur {info.display_name}", "ok" if av.available else "warn",
-                    f"{kind} — {'disponible' if av.available else av.reason}")
+            rep.add(
+                f"Moteur {info.display_name}",
+                "ok" if av.available else "warn",
+                f"{kind} — {'disponible' if av.available else av.reason}",
+            )
         conv = self.app.converter
         if conv.fallback_reason:
             rep.add("Repli moteur", "warn", conv.fallback_reason)
@@ -239,7 +287,9 @@ def _systemctl_user(unit: str) -> str:
     if not shutil.which("systemctl"):
         return ""
     try:
-        return subprocess.run(["systemctl", "--user", "is-active", unit], capture_output=True, text=True, timeout=3).stdout.strip()
+        return subprocess.run(
+            ["systemctl", "--user", "is-active", unit], capture_output=True, text=True, timeout=3
+        ).stdout.strip()
     except Exception:
         return ""
 

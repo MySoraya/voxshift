@@ -18,18 +18,23 @@ import numpy as np
 
 from voxshift.audio.devices import AudioDevice, ServerInfo
 from voxshift.audio.virtual_microphone import VirtualMicStatus
-from voxshift.core.exceptions import AudioBackendError, DeviceDisconnectedError, DeviceNotFoundError, VirtualMicrophoneError
+from voxshift.core.exceptions import (
+    AudioBackendError,
+    DeviceDisconnectedError,
+    DeviceNotFoundError,
+    VirtualMicrophoneError,
+)
 
 log = logging.getLogger(__name__)
 
 VB_CABLE_URL = "https://vb-audio.com/Cable/"
-CABLE_PLAYBACK_HINT = "CABLE Input"   # côté lecture : VoxShift y écrit
-CABLE_RECORD_HINT = "CABLE Output"    # côté enregistrement : Chrome/WhatsApp le choisissent comme micro
+CABLE_PLAYBACK_HINT = "CABLE Input"  # côté lecture : VoxShift y écrit
+CABLE_RECORD_HINT = "CABLE Output"  # côté enregistrement : Chrome/WhatsApp le choisissent comme micro
 
 
 def _sd():
     try:
-        import sounddevice as sd  # noqa: WPS433
+        import sounddevice as sd
     except (ImportError, OSError) as exc:
         raise AudioBackendError("Le module sounddevice est absent.", hint="Relancez scripts\\install.ps1") from exc
     return sd
@@ -59,9 +64,11 @@ class WindowsDeviceManager:
         api = _wasapi_index(sd)
         apis = sd.query_hostapis()
         api_info = apis[api] if api is not None else apis[0]
-        devs = [_Dev(i, d["name"], d["max_input_channels"], d["max_output_channels"], d["hostapi"])
-                for i, d in enumerate(sd.query_devices())
-                if api is None or d["hostapi"] == api]
+        devs = [
+            _Dev(i, d["name"], d["max_input_channels"], d["max_output_channels"], d["hostapi"])
+            for i, d in enumerate(sd.query_devices())
+            if api is None or d["hostapi"] == api
+        ]
         return devs, api_info
 
     def refresh(self) -> None:
@@ -76,13 +83,26 @@ class WindowsDeviceManager:
         devs, api = self._devices()
         din = next((d.name for d in devs if d.index == api.get("default_input_device")), "")
         dout = next((d.name for d in devs if d.index == api.get("default_output_device")), "")
-        return ServerInfo(name=f"Windows {api['name']}", version="", is_pipewire=False,
-                          default_source=din, default_sink=dout, sample_spec="")
+        return ServerInfo(
+            name=f"Windows {api['name']}",
+            version="",
+            is_pipewire=False,
+            default_source=din,
+            default_sink=dout,
+            sample_spec="",
+        )
 
     def _build(self, d: _Dev, kind: str, default_index: int) -> AudioDevice:
         is_cable = "CABLE" in d.name.upper() or "VB-AUDIO" in d.name.upper()
-        return AudioDevice(name=d.name, description=d.name, kind=kind, index=d.index, is_voxshift=is_cable,
-                           is_default=(d.index == default_index), api="wasapi")
+        return AudioDevice(
+            name=d.name,
+            description=d.name,
+            kind=kind,
+            index=d.index,
+            is_voxshift=is_cable,
+            is_default=(d.index == default_index),
+            api="wasapi",
+        )
 
     def inputs(self, include_monitors: bool = False, include_voxshift: bool = False) -> list[AudioDevice]:
         devs, api = self._devices()
@@ -131,15 +151,26 @@ class WindowsVirtualCable:
         self.description = description
 
     def _cable(self) -> tuple[AudioDevice | None, AudioDevice | None]:
-        play = next((d for d in self.devices.outputs(include_voxshift=True) if CABLE_PLAYBACK_HINT.upper() in d.name.upper()), None)
-        rec = next((d for d in self.devices.inputs(include_voxshift=True) if CABLE_RECORD_HINT.upper() in d.name.upper()), None)
+        play = next(
+            (d for d in self.devices.outputs(include_voxshift=True) if CABLE_PLAYBACK_HINT.upper() in d.name.upper()),
+            None,
+        )
+        rec = next(
+            (d for d in self.devices.inputs(include_voxshift=True) if CABLE_RECORD_HINT.upper() in d.name.upper()), None
+        )
         return play, rec
 
     def status(self) -> VirtualMicStatus:
         play, rec = self._cable()
-        return VirtualMicStatus(exists=bool(play and rec), sink_exists=bool(play), source_exists=bool(rec), is_default=False,
-                                source_state="VB-CABLE" if rec else "", owned=False,
-                                detail=f"micro à choisir dans l'application : « {rec.name} »" if rec else "")
+        return VirtualMicStatus(
+            exists=bool(play and rec),
+            sink_exists=bool(play),
+            source_exists=bool(rec),
+            is_default=False,
+            source_state="VB-CABLE" if rec else "",
+            owned=False,
+            detail=f"micro à choisir dans l'application : « {rec.name} »" if rec else "",
+        )
 
     def create(self, make_default: bool = False) -> VirtualMicStatus:
         st = self.status()
@@ -187,12 +218,12 @@ class WindowsVirtualCable:
         time.sleep(0.3)
         with SoundDevicePlayback(play.index, sr, 1, 40) as pb:
             for i in range(0, len(tone), 480):
-                pb.write(tone[i:i + 480])
+                pb.write(tone[i : i + 480])
         time.sleep(0.3)
         stop.set()
         th.join(2)
         sig = np.concatenate(got) if got else np.zeros(0, dtype=np.float32)
-        level = float(np.sqrt(np.mean(sig ** 2))) if sig.size else 0.0
+        level = float(np.sqrt(np.mean(sig**2))) if sig.size else 0.0
         return (level > 0.02), f"niveau reçu {20 * np.log10(max(level, 1e-9)):.1f} dBFS"
 
 
@@ -239,8 +270,15 @@ class SoundDeviceCapture(_SDStream):
         super().__init__()
         sd = _sd()
         try:
-            self.stream = sd.InputStream(device=device, samplerate=rate, channels=channels, dtype="float32",
-                                         blocksize=fragment_frames, latency="low", extra_settings=_extra(sd, device))
+            self.stream = sd.InputStream(
+                device=device,
+                samplerate=rate,
+                channels=channels,
+                dtype="float32",
+                blocksize=fragment_frames,
+                latency="low",
+                extra_settings=_extra(sd, device),
+            )
             self.stream.start()
         except Exception as exc:
             raise AudioBackendError(f"Ouverture du micro impossible : {exc}") from exc
@@ -258,8 +296,15 @@ class SoundDevicePlayback(_SDStream):
         super().__init__()
         sd = _sd()
         try:
-            self.stream = sd.OutputStream(device=device, samplerate=rate, channels=channels, dtype="float32",
-                                          blocksize=rate // 100, latency=buffer_ms / 1000, extra_settings=_extra(sd, device))
+            self.stream = sd.OutputStream(
+                device=device,
+                samplerate=rate,
+                channels=channels,
+                dtype="float32",
+                blocksize=rate // 100,
+                latency=buffer_ms / 1000,
+                extra_settings=_extra(sd, device),
+            )
             self.stream.start()
         except Exception as exc:
             raise AudioBackendError(f"Ouverture de la sortie impossible : {exc}") from exc
@@ -294,7 +339,9 @@ class PollingDeviceWatcher:
         last = None
         while not self._stop.wait(self.interval):
             try:
-                now = {d.name for d in self.devices.inputs(include_voxshift=True)} | {d.name for d in self.devices.outputs(include_voxshift=True)}
+                now = {d.name for d in self.devices.inputs(include_voxshift=True)} | {
+                    d.name for d in self.devices.outputs(include_voxshift=True)
+                }
             except AudioBackendError:
                 continue
             if last is not None and now != last:

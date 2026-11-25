@@ -2,17 +2,26 @@
 
 from __future__ import annotations
 
-import json
-import os
 import time
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QCheckBox, QFileDialog, QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPlainTextEdit,
-                               QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
-from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QFileDialog,
+    QHBoxLayout,
+    QHeaderView,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QSplitter,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
 from voxshift.core.events import Event
 from voxshift.core.logging import get_memory_handler
@@ -51,7 +60,11 @@ class DiagnosticsPage(QWidget):
         for b in (b_sha, b_sig, b_bench, b_exp, self.b_run):
             top.addWidget(b)
         root.addLayout(top)
-        root.addWidget(muted("Le rapport ne contient ni audio ni contenu de conversation. Il peut être partagé pour obtenir de l'aide."))
+        root.addWidget(
+            muted(
+                "Le rapport ne contient ni audio ni contenu de conversation. Il peut être partagé pour obtenir de l'aide."
+            )
+        )
         split = QSplitter(Qt.Vertical)
         up = QWidget()
         ul = QVBoxLayout(up)
@@ -96,8 +109,11 @@ class DiagnosticsPage(QWidget):
             return
         self.b_run.setEnabled(False)
         self.b_run.setText("Diagnostic en cours…")
-        run_async(lambda: DiagnosticService(self.app).run(verify_models, test_vmic), self._show,
-                  lambda e: (self._reset_btn(), QMessageBox.warning(self, "Diagnostic", error_text(e))))
+        run_async(
+            lambda: DiagnosticService(self.app).run(verify_models, test_vmic),
+            self._show,
+            lambda e: (self._reset_btn(), QMessageBox.warning(self, "Diagnostic", error_text(e))),
+        )
 
     def _reset_btn(self) -> None:
         self.b_run.setEnabled(True)
@@ -139,10 +155,16 @@ class DiagnosticsPage(QWidget):
                 ts = []
                 for i in range(0, len(sig) - n + 1, n):
                     t0 = time.perf_counter()
-                    eng.process(sig[i:i + n])
+                    eng.process(sig[i : i + n])
                     ts.append(time.perf_counter() - t0)
                 arr = np.array(ts) * 1000
-                return eng.display_name, n / 48, float(np.percentile(arr, 50)), float(np.percentile(arr, 95)), eng.algorithmic_latency_s * 1000
+                return (
+                    eng.display_name,
+                    n / 48,
+                    float(np.percentile(arr, 50)),
+                    float(np.percentile(arr, 95)),
+                    eng.algorithmic_latency_s * 1000,
+                )
             finally:
                 eng.close()
 
@@ -152,7 +174,8 @@ class DiagnosticsPage(QWidget):
             self.bench_label.setText(
                 f"{name} : calcul p50 {p50:.0f} ms, p95 {p95:.0f} ms pour des blocs de {block:.0f} ms → "
                 f"{'temps réel tenu' if ok else 'TROP LENT pour le temps réel sur cette machine'} · "
-                f"latence estimée ≈ {alg + p50 + self.app.config.audio.safety_ms + 30:.0f} ms")
+                f"latence estimée ≈ {alg + p50 + self.app.config.audio.safety_ms + 30:.0f} ms"
+            )
 
         run_async(work, done, lambda e: self.bench_label.setText("Mesure impossible : " + error_text(e)))
 
@@ -160,10 +183,13 @@ class DiagnosticsPage(QWidget):
         if self.report is None:
             QMessageBox.information(self, "Rapport", "Lancez d'abord le diagnostic.")
             return
-        path, _ = QFileDialog.getSaveFileName(self, "Exporter le rapport", str(Path.home() / "voxshift-diagnostic.txt"),
-                                              "Texte (*.txt);;JSON (*.json)")
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Exporter le rapport", str(Path.home() / "voxshift-diagnostic.txt"), "Texte (*.txt);;JSON (*.json)"
+        )
         if path:
-            Path(path).write_text(self.report.to_json() if path.endswith(".json") else self.report.to_text(), encoding="utf-8")
+            Path(path).write_text(
+                self.report.to_json() if path.endswith(".json") else self.report.to_text(), encoding="utf-8"
+            )
             self.ctrl.status(f"Rapport exporté : {path}")
 
     def _reload_logs(self) -> None:

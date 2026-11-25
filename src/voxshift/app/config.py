@@ -197,7 +197,7 @@ def config_from_dict(data: dict[str, Any]) -> VoxShiftConfig:
     for section in dataclasses.fields(cfg):
         if section.name in (data or {}):
             _apply(getattr(cfg, section.name), data[section.name], section.name)
-    for k in (data or {}):
+    for k in data or {}:
         if k not in {f.name for f in dataclasses.fields(cfg)}:
             log.warning("Section de configuration inconnue ignorée : %s", k)
     return cfg
@@ -257,8 +257,11 @@ class ConfigStore:
                         diff.setdefault(sec, {})[k] = v
             self.user_path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.user_path.with_suffix(".tmp")
-            tmp.write_text("# Réglages VoxShift de l'utilisateur (écrit automatiquement)\n"
-                           + yaml.safe_dump(diff, allow_unicode=True, sort_keys=True), encoding="utf-8")
+            tmp.write_text(
+                "# Réglages VoxShift de l'utilisateur (écrit automatiquement)\n"
+                + yaml.safe_dump(diff, allow_unicode=True, sort_keys=True),
+                encoding="utf-8",
+            )
             tmp.replace(self.user_path)
 
     def update(self, section: str, **values: Any) -> VoxShiftConfig:

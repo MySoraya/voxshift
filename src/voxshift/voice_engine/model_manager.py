@@ -13,9 +13,9 @@ import os
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
 
 import yaml
 
@@ -118,8 +118,13 @@ class ModelManager:
         return model_id in self.entries and self.status(model_id).installed
 
     # ----------------------------------------------------------- téléchargement
-    def download(self, model_id: str, progress: ProgressCallback | None = None, retries: int = 30,
-                 cancel: Callable[[], bool] | None = None) -> None:
+    def download(
+        self,
+        model_id: str,
+        progress: ProgressCallback | None = None,
+        retries: int = 30,
+        cancel: Callable[[], bool] | None = None,
+    ) -> None:
         if model_id not in self.entries:
             raise ModelError(f"Modèle inconnu : {model_id}")
         entry = self.entries[model_id]
@@ -127,8 +132,10 @@ class ModelManager:
         done_before = 0
         for f in entry.files:
             dest = self.file_path(f.path)
-            if dest.is_file() and (f.size is None or dest.stat().st_size == f.size) and (
-                f.sha256 is None or sha256_file(dest) == f.sha256
+            if (
+                dest.is_file()
+                and (f.size is None or dest.stat().st_size == f.size)
+                and (f.sha256 is None or sha256_file(dest) == f.sha256)
             ):
                 done_before += f.size or 0
                 continue
@@ -137,7 +144,9 @@ class ModelManager:
         if progress:
             progress(model_id, total, total)
 
-    def _download_file(self, model_id: str, f: ModelFile, dest: Path, retries: int, progress, offset: int, total: int, cancel) -> None:
+    def _download_file(
+        self, model_id: str, f: ModelFile, dest: Path, retries: int, progress, offset: int, total: int, cancel
+    ) -> None:
         dest.parent.mkdir(parents=True, exist_ok=True)
         part = dest.with_suffix(dest.suffix + ".part")
         attempt = 0
@@ -173,7 +182,10 @@ class ModelManager:
                     part.unlink(missing_ok=True)
                 attempt += 1
                 if attempt > retries:
-                    raise ModelError(f"Échec du téléchargement de {f.path} : {exc}", hint="Vérifiez la connexion puis relancez : le téléchargement reprendra.") from exc
+                    raise ModelError(
+                        f"Échec du téléchargement de {f.path} : {exc}",
+                        hint="Vérifiez la connexion puis relancez : le téléchargement reprendra.",
+                    ) from exc
                 wait = min(30, 2 * attempt)
                 log.warning("Téléchargement interrompu (%s), nouvelle tentative dans %d s", exc, wait)
                 time.sleep(wait)
@@ -181,6 +193,8 @@ class ModelManager:
             actual = sha256_file(part)
             if actual != f.sha256:
                 part.unlink(missing_ok=True)
-                raise ModelIntegrityError(f"Empreinte invalide pour {f.path} (fichier supprimé)", hint="Relancez le téléchargement.")
+                raise ModelIntegrityError(
+                    f"Empreinte invalide pour {f.path} (fichier supprimé)", hint="Relancez le téléchargement."
+                )
         os.replace(part, dest)
         log.info("Modèle installé : %s", f.path)

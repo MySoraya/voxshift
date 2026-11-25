@@ -2,13 +2,30 @@
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QFrame,
-                               QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
-                               QScrollArea, QVBoxLayout, QWidget)
+from PySide6.QtCore import QObject, Signal
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QFormLayout,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPlainTextEdit,
+    QProgressBar,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from voxshift.core.events import Event, EventType
 from voxshift.services.voice_service import CATEGORIES, CONSENT_TEXT, Consent
@@ -20,8 +37,16 @@ class _Relay(QObject):
 
 
 class VoiceCard(QFrame):
-    def __init__(self, page: "VoiceLibraryPage", prof, available: bool, why: str, is_ai: bool, selected: bool,
-                 realtime: bool = True):
+    def __init__(
+        self,
+        page: VoiceLibraryPage,
+        prof,
+        available: bool,
+        why: str,
+        is_ai: bool,
+        selected: bool,
+        realtime: bool = True,
+    ):
         super().__init__()
         self.setObjectName("card")
         lay = QVBoxLayout(self)
@@ -29,9 +54,13 @@ class VoiceCard(QFrame):
         top = QHBoxLayout()
         name = QLabel(f"<b>{prof.name}</b>")
         badge = QLabel(("IA" if is_ai else "DSP") + ("" if realtime else " · fichiers"))
-        badge.setStyleSheet("padding:2px 8px;border-radius:8px;background:%s;color:white;font-weight:600;"
-                            % ("#5b6cff" if is_ai else "#6b7394"))
-        badge.setToolTip("Conversion par réseau de neurones (RVC)" if is_ai else "Traitement du signal classique, sans IA")
+        badge.setStyleSheet(
+            "padding:2px 8px;border-radius:8px;background:%s;color:white;font-weight:600;"
+            % ("#5b6cff" if is_ai else "#6b7394")
+        )
+        badge.setToolTip(
+            "Conversion par réseau de neurones (RVC)" if is_ai else "Traitement du signal classique, sans IA"
+        )
         top.addWidget(name, 1)
         if selected:
             cur = QLabel("✔ active")
@@ -44,7 +73,11 @@ class VoiceCard(QFrame):
         desc = muted(prof.description)
         lay.addWidget(desc)
         if prof.requires_consent and prof.consent:
-            lay.addWidget(muted(f"Consentement de {prof.consent.subject_name} du {prof.consent.granted_on} ({prof.consent.scope})"))
+            lay.addWidget(
+                muted(
+                    f"Consentement de {prof.consent.subject_name} du {prof.consent.granted_on} ({prof.consent.scope})"
+                )
+            )
         if not available:
             warn = QLabel(f"Indisponible : {why}")
             warn.setStyleSheet("color:#f5b544;")
@@ -64,7 +97,9 @@ class VoiceCard(QFrame):
             b_conv = QPushButton("Convertir un enregistrement…")
             b_conv.setObjectName("primary")
             b_conv.setEnabled(available)
-            b_conv.setToolTip("Sur cet ordinateur, cette voix ne peut pas servir en appel direct (calcul trop lent, mesuré).")
+            b_conv.setToolTip(
+                "Sur cet ordinateur, cette voix ne peut pas servir en appel direct (calcul trop lent, mesuré)."
+            )
             b_conv.clicked.connect(lambda: page.convert_dialog(prof))
             btns.addWidget(b_conv)
         if not prof.builtin:
@@ -136,8 +171,12 @@ class ImportDialog(QDialog):
         cf.addRow(self.agree)
         form.addRow(self.consent_box)
         self.consent_box.hide()
-        form.addRow(muted("N'utilisez jamais une voix pour vous faire passer pour quelqu'un. "
-                          "Le fichier est vérifié (chargement sans exécution de code) avant d'être copié."))
+        form.addRow(
+            muted(
+                "N'utilisez jamais une voix pour vous faire passer pour quelqu'un. "
+                "Le fichier est vérifié (chargement sans exécution de code) avant d'être copié."
+            )
+        )
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(self._accept)
         bb.rejected.connect(self.reject)
@@ -163,8 +202,13 @@ class ImportDialog(QDialog):
     def consent(self) -> Consent | None:
         if self.identity.currentData() != "real-person":
             return None
-        return Consent(self.subject.text().strip(), self.date.text().strip(), self.scope.text().strip(),
-                       self.declared.text().strip(), evidence_file=self.evidence.text().strip() or None)
+        return Consent(
+            self.subject.text().strip(),
+            self.date.text().strip(),
+            self.scope.text().strip(),
+            self.declared.text().strip(),
+            evidence_file=self.evidence.text().strip() or None,
+        )
 
 
 class VoiceLibraryPage(QWidget):
@@ -191,8 +235,12 @@ class VoiceLibraryPage(QWidget):
         top.addWidget(b_import)
         top.addWidget(b_clone)
         root.addLayout(top)
-        root.addWidget(muted("Préécoute : un extrait de démonstration (ou votre enregistrement du Studio) est transformé "
-                             "avec le même moteur que pendant un appel, puis joué sur la sortie d'écoute."))
+        root.addWidget(
+            muted(
+                "Préécoute : un extrait de démonstration (ou votre enregistrement du Studio) est transformé "
+                "avec le même moteur que pendant un appel, puis joué sur la sortie d'écoute."
+            )
+        )
 
         self.models_box = QFrame()
         self.models_box.setObjectName("card")
@@ -240,18 +288,31 @@ class VoiceLibraryPage(QWidget):
         for prof in self.app.voices.list(self.filter.currentData()):
             ok, why = self.app.voices.model_available(prof)
             info = self.app.registry.get(prof.engine)
-            self.list_lay.addWidget(VoiceCard(self, prof, ok, why, bool(info and info.is_ai), prof.id == cur,
-                                              bool(info.realtime) if info else True))
+            self.list_lay.addWidget(
+                VoiceCard(
+                    self,
+                    prof,
+                    ok,
+                    why,
+                    bool(info and info.is_ai),
+                    prof.id == cur,
+                    bool(info.realtime) if info else True,
+                )
+            )
         self.list_lay.addStretch(1)
         missing = [s for s in self.app.models.all_status() if s.entry.required and not s.installed]
         if missing:
             size = sum(s.entry.total_size for s in missing) / 1e6
-            self.models_label.setText(f"Modèles requis manquants : {', '.join(s.entry.id for s in missing)} ({size:.0f} Mo). "
-                                      "Le téléchargement n'a lieu que si vous cliquez.")
+            self.models_label.setText(
+                f"Modèles requis manquants : {', '.join(s.entry.id for s in missing)} ({size:.0f} Mo). "
+                "Le téléchargement n'a lieu que si vous cliquez."
+            )
             self.b_download.setEnabled(True)
         else:
-            self.models_label.setText("Tous les modèles requis sont installés (HuBERT, RMVPE, générateur RVC v2 — licence MIT). "
-                                      "Les voix intégrées utilisent les timbres du corpus VCTK (CC BY 4.0).")
+            self.models_label.setText(
+                "Tous les modèles requis sont installés (HuBERT, RMVPE, générateur RVC v2 — licence MIT). "
+                "Les voix intégrées utilisent les timbres du corpus VCTK (CC BY 4.0)."
+            )
             self.b_download.setEnabled(False)
 
     # ---------------------------------------------------------------- actions
@@ -269,10 +330,8 @@ class VoiceLibraryPage(QWidget):
             def ended():
                 self.relay.fire.emit(lambda: (button.setText("▶ Préécouter"), button.setEnabled(True)))
 
-            try:
+            with contextlib.suppress(RuntimeError):
                 button.clicked.disconnect()
-            except RuntimeError:
-                pass
             button.clicked.connect(lambda: self._stop_preview(profile_id, button))
             self.ctrl.play(out, on_end=ended)
 
@@ -285,10 +344,8 @@ class VoiceLibraryPage(QWidget):
 
     def _stop_preview(self, profile_id: str, button: QPushButton) -> None:
         self.ctrl.player.stop()
-        try:
+        with contextlib.suppress(RuntimeError):
             button.clicked.disconnect()
-        except RuntimeError:
-            pass
         button.clicked.connect(lambda: self.preview(profile_id, button))
         button.setText("▶ Préécouter")
 
@@ -296,7 +353,10 @@ class VoiceLibraryPage(QWidget):
         self.ctrl.select_voice(profile_id)
 
     def delete(self, profile_id: str) -> None:
-        if QMessageBox.question(self, "Supprimer", "Supprimer définitivement cette voix importée et ses fichiers ?") == QMessageBox.Yes:
+        if (
+            QMessageBox.question(self, "Supprimer", "Supprimer définitivement cette voix importée et ses fichiers ?")
+            == QMessageBox.Yes
+        ):
             try:
                 self.app.voices.delete_user_voice(profile_id)
             except Exception as exc:
@@ -309,9 +369,11 @@ class VoiceLibraryPage(QWidget):
         name, cat, desc = dlg.name.text().strip(), dlg.cat.currentText(), dlg.desc.text().strip()
         pth, idx = Path(dlg.pth.text()), (Path(dlg.index.text()) if dlg.index.text().strip() else None)
         identity, consent = dlg.identity.currentData(), dlg.consent()
-        run_async(lambda: self.app.voices.import_rvc_model(name, cat, desc, pth, consent, identity, idx),
-                  lambda p: QMessageBox.information(self, "Import", f"Voix « {p.name} » importée."),
-                  lambda e: QMessageBox.warning(self, "Import refusé", error_text(e)))
+        run_async(
+            lambda: self.app.voices.import_rvc_model(name, cat, desc, pth, consent, identity, idx),
+            lambda p: QMessageBox.information(self, "Import", f"Voix « {p.name} » importée."),
+            lambda e: QMessageBox.warning(self, "Import refusé", error_text(e)),
+        )
 
     def clone_dialog(self) -> None:
         from voxshift.ui.voice_library.clone_dialogs import CloneDialog
@@ -330,8 +392,12 @@ class VoiceLibraryPage(QWidget):
         self.progress.setRange(0, 1000)
 
         def prog(mid, done, total):
-            self.relay.fire.emit(lambda: (self.progress.setValue(int(1000 * done / max(total, 1))),
-                                          self.progress.setFormat(f"{mid} : %p %")))
+            self.relay.fire.emit(
+                lambda: (
+                    self.progress.setValue(int(1000 * done / max(total, 1))),
+                    self.progress.setFormat(f"{mid} : %p %"),
+                )
+            )
 
         def work():
             for mid in ids:
@@ -350,6 +416,11 @@ class VoiceLibraryPage(QWidget):
         run_async(work, done, fail)
 
     def on_event(self, ev: Event) -> None:
-        if ev.type in (EventType.VOICE_LIBRARY_CHANGED, EventType.ENGINE_READY, EventType.VOICE_SELECTED, EventType.CONFIG_CHANGED):
+        if ev.type in (
+            EventType.VOICE_LIBRARY_CHANGED,
+            EventType.ENGINE_READY,
+            EventType.VOICE_SELECTED,
+            EventType.CONFIG_CHANGED,
+        ):
             self._fill_filter()
             self.refresh()

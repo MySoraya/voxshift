@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import sys
-from typing import Callable
+from collections.abc import Callable
 
 from voxshift.app.config import VoxShiftConfig
 from voxshift.audio.devices import AudioDevice, DeviceManager, DeviceWatcher, ServerInfo
@@ -21,7 +21,9 @@ IS_WINDOWS = sys.platform == "win32"
 
 
 class DeviceService:
-    def __init__(self, paths: Paths, bus: EventBus, config_provider: Callable[[], VoxShiftConfig], pactl: Pactl | None = None):
+    def __init__(
+        self, paths: Paths, bus: EventBus, config_provider: Callable[[], VoxShiftConfig], pactl: Pactl | None = None
+    ):
         self.bus = bus
         self.config_provider = config_provider
         cfg = config_provider()
@@ -39,8 +41,13 @@ class DeviceService:
         self.pactl = pactl or Pactl()
         self.devices = DeviceManager(self.pactl)
         self.vmic = VirtualMicrophone(
-            paths.run_dir / "vmic_state.json", self.pactl, vm.sink_name, vm.source_name, vm.description,
-            cfg.audio.sample_rate, vm.channels,
+            paths.run_dir / "vmic_state.json",
+            self.pactl,
+            vm.sink_name,
+            vm.source_name,
+            vm.description,
+            cfg.audio.sample_rate,
+            vm.channels,
         )
         self.watcher = DeviceWatcher(self.pactl, self._on_devices_changed)
         self._known: set[str] = set()
@@ -70,7 +77,9 @@ class DeviceService:
             self.watcher.start()
             return
         try:
-            self._known = {d.name for d in self.devices.inputs(True, True)} | {d.name for d in self.devices.outputs(True)}
+            self._known = {d.name for d in self.devices.inputs(True, True)} | {
+                d.name for d in self.devices.outputs(True)
+            }
         except AudioBackendError:
             self._known = set()
         self.watcher.start()
@@ -177,8 +186,13 @@ class DeviceService:
         def factory():
             if self.windows:
                 return self._win_playback(self.vmic.playback_device().index, sr, 30)
-            return PulsePlayback(name, sr, cfg.virtual_mic.channels if cfg.virtual_mic.channels == 1 else 1, 30,
-                                 stream_name="VoxShift — voix transformée")
+            return PulsePlayback(
+                name,
+                sr,
+                cfg.virtual_mic.channels if cfg.virtual_mic.channels == 1 else 1,
+                30,
+                stream_name="VoxShift — voix transformée",
+            )
 
         return factory
 

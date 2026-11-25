@@ -21,8 +21,10 @@ class DashboardPage(QWidget):
         top.addWidget(h1("Tableau de bord"), 1)
         self.btn_call = QPushButton("📞  Mode appel")
         self.btn_call.setObjectName("primary")
-        self.btn_call.setToolTip("En un clic : micro virtuel créé ET choisi par défaut (Chrome/WhatsApp l'utilisent sans réglage).\n"
-                                 "Votre micro habituel est rendu au système à l'arrêt.")
+        self.btn_call.setToolTip(
+            "En un clic : micro virtuel créé ET choisi par défaut (Chrome/WhatsApp l'utilisent sans réglage).\n"
+            "Votre micro habituel est rendu au système à l'arrêt."
+        )
         self.btn_call.clicked.connect(lambda: ctrl.toggle_processing(call_mode=True))
         self.btn_start = QPushButton("▶  Activer la transformation")
         self.btn_start.clicked.connect(lambda: ctrl.toggle_processing())
@@ -46,7 +48,16 @@ class DashboardPage(QWidget):
         self.c_levels = StatCard("Niveau sonore", theme)
         self.c_perf = StatCard("Ressources (CPU / RAM)", theme)
         self.c_pitch = StatCard("Hauteur de voix (avant → après)", theme)
-        cards = [self.c_state, self.c_engine, self.c_voice, self.c_vmic, self.c_mic, self.c_latency, self.c_levels, self.c_perf]
+        cards = [
+            self.c_state,
+            self.c_engine,
+            self.c_voice,
+            self.c_vmic,
+            self.c_mic,
+            self.c_latency,
+            self.c_levels,
+            self.c_perf,
+        ]
         for i, c in enumerate(cards):
             grid.addWidget(c, i // 4, i % 4)
         grid.addWidget(self.c_pitch, 2, 0, 1, 2)
@@ -100,7 +111,7 @@ class DashboardPage(QWidget):
             self.c_engine.set("Chargement…", "Préparation du modèle", "info")
             return
         kind = "IA" if eng.is_ai else "non-IA"
-        detail = f"{kind} · retard algorithmique {eng.algorithmic_latency_s*1000:.0f} ms"
+        detail = f"{kind} · retard algorithmique {eng.algorithmic_latency_s * 1000:.0f} ms"
         if conv.fallback_reason:
             self.c_engine.set(eng.display_name, f"Repli : {conv.fallback_reason}", "warn")
         else:
@@ -111,7 +122,11 @@ class DashboardPage(QWidget):
             s = ev.get("stats")
             self.meter_in.set_level(s.input_rms_db, s.input_peak_db)
             self.meter_out.set_level(s.output_rms_db, s.output_peak_db)
-            self.c_levels.set(f"{s.input_rms_db:.0f} dBFS", "Saturation de l'entrée !" if s.clipping else "", "warn" if s.clipping else "ok")
+            self.c_levels.set(
+                f"{s.input_rms_db:.0f} dBFS",
+                "Saturation de l'entrée !" if s.clipping else "",
+                "warn" if s.clipping else "ok",
+            )
             ok = s.proc_p95_ms < s.block_ms
             self.c_latency.set(
                 f"≈ {s.est_latency_ms:.0f} ms",
@@ -120,12 +135,24 @@ class DashboardPage(QWidget):
                 "ok" if ok and s.underruns < 5 else "warn",
             )
             if s.input_f0_hz > 0:
-                self.c_pitch.set(f"{s.input_f0_hz:.0f} Hz → {s.output_f0_hz:.0f} Hz" if s.output_f0_hz > 0 else f"{s.input_f0_hz:.0f} Hz → —",
-                                 "votre voix → voix envoyée (mesure YIN sur 0,4 s)" + (" · réduction de bruit active" if s.denoise else ""), "ok")
+                self.c_pitch.set(
+                    f"{s.input_f0_hz:.0f} Hz → {s.output_f0_hz:.0f} Hz"
+                    if s.output_f0_hz > 0
+                    else f"{s.input_f0_hz:.0f} Hz → —",
+                    "votre voix → voix envoyée (mesure YIN sur 0,4 s)"
+                    + (" · réduction de bruit active" if s.denoise else ""),
+                    "ok",
+                )
             else:
-                self.c_pitch.set("— (parlez)", "mesurée pendant que vous parlez" + (" · réduction de bruit active" if s.denoise else ""), "idle")
+                self.c_pitch.set(
+                    "— (parlez)",
+                    "mesurée pendant que vous parlez" + (" · réduction de bruit active" if s.denoise else ""),
+                    "idle",
+                )
             state = "Transformation ACTIVE" if not s.bypass else "Voix originale transmise"
-            self.c_state.set(state, f"en marche depuis {s.uptime_s:.0f} s · {s.blocks} blocs", "warn" if not s.bypass else "info")
+            self.c_state.set(
+                state, f"en marche depuis {s.uptime_s:.0f} s · {s.blocks} blocs", "warn" if not s.bypass else "info"
+            )
         elif ev.type == EventType.PIPELINE_STOPPED:
             self.c_state.set("Arrêté", "Aucun son n'est capturé", "idle")
             self.c_latency.set("—", "")
@@ -143,11 +170,22 @@ class DashboardPage(QWidget):
             self.btn_call.setEnabled(False)
         elif ev.type == EventType.PERFORMANCE:
             p = ev.get("sample")
-            self.c_perf.set(f"{p.cpu_percent:.0f} % CPU · {p.rss_mb:.0f} Mo",
-                            f"système : {p.system_cpu_percent:.0f} % CPU, {p.system_ram_percent:.0f} % RAM" + (f" · GPU {p.gpu}" if p.gpu else ""),
-                            "ok" if p.system_cpu_percent < 85 else "warn")
-        elif ev.type in (EventType.ENGINE_READY, EventType.ENGINE_LOADING, EventType.ENGINE_FALLBACK, EventType.ENGINE_ERROR,
-                         EventType.VOICE_SELECTED, EventType.VMIC_CHANGED, EventType.DEVICES_CHANGED, EventType.CONFIG_CHANGED):
+            self.c_perf.set(
+                f"{p.cpu_percent:.0f} % CPU · {p.rss_mb:.0f} Mo",
+                f"système : {p.system_cpu_percent:.0f} % CPU, {p.system_ram_percent:.0f} % RAM"
+                + (f" · GPU {p.gpu}" if p.gpu else ""),
+                "ok" if p.system_cpu_percent < 85 else "warn",
+            )
+        elif ev.type in (
+            EventType.ENGINE_READY,
+            EventType.ENGINE_LOADING,
+            EventType.ENGINE_FALLBACK,
+            EventType.ENGINE_ERROR,
+            EventType.VOICE_SELECTED,
+            EventType.VMIC_CHANGED,
+            EventType.DEVICES_CHANGED,
+            EventType.CONFIG_CHANGED,
+        ):
             self.refresh_static()
         elif ev.type == EventType.BYPASS_CHANGED:
             self.btn_bypass.blockSignals(True)

@@ -26,6 +26,7 @@ HOP16 = 160
 
 class PitchExtractor:
     name = "base"
+
     #: granularité requise sur la longueur d'entrée (RMVPE travaille par 32 trames)
     def extract(self, wav16k: np.ndarray | torch.Tensor) -> np.ndarray:  # pragma: no cover - interface
         raise NotImplementedError

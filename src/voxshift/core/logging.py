@@ -11,11 +11,12 @@ Règles de confidentialité appliquées ici :
 from __future__ import annotations
 
 import collections
+import contextlib
 import logging
 import logging.handlers
 import threading
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 REDACTED = "<données audio masquées>"
 MAX_MESSAGE_LEN = 2000
@@ -29,9 +30,7 @@ def _is_sensitive(value: object) -> bool:
     mod = getattr(cls, "__module__", "") or ""
     if mod.startswith("numpy") and cls.__name__ == "ndarray":
         return True
-    if mod.startswith("torch") and cls.__name__ in {"Tensor", "Parameter"}:
-        return True
-    return False
+    return mod.startswith("torch") and cls.__name__ in {"Tensor", "Parameter"}
 
 
 class PrivacyFilter(logging.Filter):
@@ -74,10 +73,8 @@ class MemoryLogHandler(logging.Handler):
         with self._lock_l:
             listeners = list(self._listeners)
         for cb in listeners:
-            try:
+            with contextlib.suppress(Exception):  # un écouteur défaillant ne bloque pas les journaux
                 cb(line, record.levelno)
-            except Exception:  # pragma: no cover
-                pass
 
     def add_listener(self, cb: Callable[[str, int], None]) -> None:
         with self._lock_l:

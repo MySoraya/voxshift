@@ -37,10 +37,24 @@ def _fake_sd(with_cable=True):
         {"name": "Microphone (Realtek) MME", "max_input_channels": 2, "max_output_channels": 0, "hostapi": 0},
     ]
     if with_cable:
-        devs += [{"name": "CABLE Input (VB-Audio Virtual Cable)", "max_input_channels": 0, "max_output_channels": 2, "hostapi": 1},
-                 {"name": "CABLE Output (VB-Audio Virtual Cable)", "max_input_channels": 2, "max_output_channels": 0, "hostapi": 1}]
-    apis = [{"name": "MME", "default_input_device": 2, "default_output_device": -1},
-            {"name": "Windows WASAPI", "default_input_device": 0, "default_output_device": 1}]
+        devs += [
+            {
+                "name": "CABLE Input (VB-Audio Virtual Cable)",
+                "max_input_channels": 0,
+                "max_output_channels": 2,
+                "hostapi": 1,
+            },
+            {
+                "name": "CABLE Output (VB-Audio Virtual Cable)",
+                "max_input_channels": 2,
+                "max_output_channels": 0,
+                "hostapi": 1,
+            },
+        ]
+    apis = [
+        {"name": "MME", "default_input_device": 2, "default_output_device": -1},
+        {"name": "Windows WASAPI", "default_input_device": 0, "default_output_device": 1},
+    ]
     sd.query_devices = lambda device=None, kind=None: devs if device is None else devs[device]
     sd.query_hostapis = lambda index=None: apis if index is None else apis[index]
     sd.WasapiSettings = lambda auto_convert=False: {"auto_convert": auto_convert}
@@ -57,6 +71,7 @@ def win(monkeypatch):
         from voxshift.audio import windows_backend as wb
 
         return wb
+
     return install
 
 

@@ -25,7 +25,7 @@ log = logging.getLogger("voxshift.server")
 
 
 class _Handler(socketserver.BaseRequestHandler):
-    server: "InferenceServer"
+    server: InferenceServer
 
     def handle(self) -> None:
         sock: socket.socket = self.request
@@ -48,9 +48,17 @@ class _Handler(socketserver.BaseRequestHandler):
                 log.exception("Création du moteur impossible")
                 sock.sendall(P.pack_json(P.ERROR, {"message": str(exc)}))
                 return
-            sock.sendall(P.pack_json(P.READY, {"engine": engine.name, "is_ai": engine.is_ai,
-                                               "block_frames": engine.block_frames,
-                                               "latency_s": engine.algorithmic_latency_s}))
+            sock.sendall(
+                P.pack_json(
+                    P.READY,
+                    {
+                        "engine": engine.name,
+                        "is_ai": engine.is_ai,
+                        "block_frames": engine.block_frames,
+                        "latency_s": engine.algorithmic_latency_s,
+                    },
+                )
+            )
             log.info("Client %s connecté (%s, bloc %d)", peer, engine.display_name, engine.block_frames)
             while True:
                 t, data = P.recv_msg(sock)
@@ -64,7 +72,7 @@ class _Handler(socketserver.BaseRequestHandler):
                     engine.update_params(P.decode_json(data))
                 elif t == P.BYE:
                     break
-        except (ConnectionError, socket.timeout, OSError, P.ProtocolError) as exc:
+        except (TimeoutError, ConnectionError, OSError, P.ProtocolError) as exc:
             log.info("Client %s déconnecté (%s)", peer, exc)
         finally:
             if engine is not None:

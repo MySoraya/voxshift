@@ -48,10 +48,12 @@ def test_clone_conversion_moves_timbre_toward_target(app):
     from voxshift.voice_engine.model_loader import safe_torch_load
 
     ref, src = _wav("demo_librispeech_1688.wav"), _wav("demo_voices_sp0307.wav")
-    prof = app.voices.create_cloned_voice("Cible", ref, SR, Consent("Personne test", dt.date.today().isoformat(), "test", "t"), "real-person")
+    prof = app.voices.create_cloned_voice(
+        "Cible", ref, SR, Consent("Personne test", dt.date.today().isoformat(), "test", "t"), "real-person"
+    )
     y = app.voices.clone_convert(prof, src, SR)
     assert len(y) == len(src) and np.isfinite(y).all()
-    assert abs(np.sqrt(np.mean(y ** 2)) - np.sqrt(np.mean(src ** 2))) < 0.05
+    assert abs(np.sqrt(np.mean(y**2)) - np.sqrt(np.mean(src**2))) < 0.05
     from voxshift.services.voice_service import _cloner
 
     cl = _cloner(app.voices)
@@ -67,5 +69,10 @@ def test_short_reference_is_rejected(app):
     from voxshift.services.voice_service import Consent
 
     with pytest.raises(ModelError):
-        app.voices.create_cloned_voice("Court", _wav("demo_voices_sp0307.wav")[: SR * 2], SR,
-                                       Consent("P", dt.date.today().isoformat(), "t", "t"), "real-person")
+        app.voices.create_cloned_voice(
+            "Court",
+            _wav("demo_voices_sp0307.wav")[: SR * 2],
+            SR,
+            Consent("P", dt.date.today().isoformat(), "t", "t"),
+            "real-person",
+        )

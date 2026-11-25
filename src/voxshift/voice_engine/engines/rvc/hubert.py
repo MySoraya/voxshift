@@ -44,7 +44,7 @@ class _FeatureExtractor(nn.Module):
         super().__init__()
         layers = []
         cin = 1
-        for i, (d, k, s) in enumerate(zip(dims, kernels, strides)):
+        for i, (d, k, s) in enumerate(zip(dims, kernels, strides, strict=True)):
             layers.append(_ConvLayer(cin, d, k, s, group_norm=(i == 0)))
             cin = d
         self.conv_layers = nn.ModuleList(layers)
@@ -156,7 +156,9 @@ class HubertContentEncoder(nn.Module):
             raise ValueError("Variante HuBERT 'stable layer norm' non prise en charge")
         self.cfg = cfg
         self.feature_extractor = _FeatureExtractor(cfg["conv_dim"], cfg["conv_kernel"], cfg["conv_stride"])
-        self.feature_projection = _FeatureProjection(cfg["conv_dim"][-1], cfg["hidden_size"], cfg.get("layer_norm_eps", 1e-5))
+        self.feature_projection = _FeatureProjection(
+            cfg["conv_dim"][-1], cfg["hidden_size"], cfg.get("layer_norm_eps", 1e-5)
+        )
         self.encoder = _Encoder(cfg)
         self.final_proj = nn.Linear(cfg["hidden_size"], cfg.get("classifier_proj_size", 256))
 
@@ -171,7 +173,7 @@ class HubertContentEncoder(nn.Module):
 
     # ------------------------------------------------------------- chargement
     @classmethod
-    def from_dir(cls, model_dir: Path, sha256: str | None = None) -> "HubertContentEncoder":
+    def from_dir(cls, model_dir: Path, sha256: str | None = None) -> HubertContentEncoder:
         model_dir = Path(model_dir)
         cfg = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
         state = safe_torch_load(model_dir / "pytorch_model.bin", expected_sha256=sha256)

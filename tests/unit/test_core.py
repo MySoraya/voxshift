@@ -1,7 +1,6 @@
 import logging
 
 import numpy as np
-import pytest
 
 from voxshift.app.config import ConfigStore, config_from_dict
 from voxshift.audio.stream import AudioRing
@@ -30,8 +29,13 @@ def test_user_override_and_save_only_diff(home):
 
 
 def test_invalid_values_fall_back(caplog):
-    c = config_from_dict({"audio": {"sample_rate": 12345, "noise_gate_db": "abc", "bogus": 1},
-                          "engine": {"rms_mix_rate": 7, "mode": "cloud", "block_ms": 300}, "nope": {}})
+    c = config_from_dict(
+        {
+            "audio": {"sample_rate": 12345, "noise_gate_db": "abc", "bogus": 1},
+            "engine": {"rms_mix_rate": 7, "mode": "cloud", "block_ms": 300},
+            "nope": {},
+        }
+    )
     assert c.audio.sample_rate == 48000
     assert c.audio.noise_gate_db == -55.0
     assert c.engine.rms_mix_rate == 0.25

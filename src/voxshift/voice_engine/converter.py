@@ -14,8 +14,9 @@ import collections
 import logging
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 
@@ -38,13 +39,20 @@ class EngineSpec:
     profile_id: str = ""
     profile_name: str = ""
     block_ms: int | None = None
-    fallback: "EngineSpec | None" = None
+    fallback: EngineSpec | None = None
 
 
 class VoiceConverter:
-    def __init__(self, registry: EngineRegistry, bus: EventBus, sample_rate: int = 48000,
-                 crossfade_ms: int = 50, extra_context_ms: int = 1000, auto_fallback: bool = True,
-                 overload_seconds: float = 4.0):
+    def __init__(
+        self,
+        registry: EngineRegistry,
+        bus: EventBus,
+        sample_rate: int = 48000,
+        crossfade_ms: int = 50,
+        extra_context_ms: int = 1000,
+        auto_fallback: bool = True,
+        overload_seconds: float = 4.0,
+    ):
         self.registry = registry
         self.bus = bus
         self.sample_rate = sample_rate
@@ -96,7 +104,9 @@ class VoiceConverter:
         eng.warmup()
         return eng
 
-    def load(self, spec: EngineSpec, on_done: Callable[[bool, str], None] | None = None, blocking: bool = False) -> None:
+    def load(
+        self, spec: EngineSpec, on_done: Callable[[bool, str], None] | None = None, blocking: bool = False
+    ) -> None:
         """Charge un moteur (en arrière-plan par défaut) puis l'active."""
         with self._lock:
             self._load_token += 1
@@ -131,8 +141,15 @@ class VoiceConverter:
                 old.close()
             dt = time.perf_counter() - t0
             log.info("Moteur actif : %s (%s) chargé en %.1f s", eng.display_name, spec.profile_name, dt)
-            self.bus.publish(EventType.ENGINE_READY, profile=spec.profile_id, engine=spec.engine, is_ai=eng.is_ai,
-                             display_name=eng.display_name, load_s=dt, latency_s=eng.algorithmic_latency_s)
+            self.bus.publish(
+                EventType.ENGINE_READY,
+                profile=spec.profile_id,
+                engine=spec.engine,
+                is_ai=eng.is_ai,
+                display_name=eng.display_name,
+                load_s=dt,
+                latency_s=eng.algorithmic_latency_s,
+            )
             if on_done:
                 on_done(True, "")
 
@@ -171,7 +188,9 @@ class VoiceConverter:
         if old is not eng:
             old.close()
         log.warning("Repli activé (%s) : %s", eng.display_name, reason)
-        self.bus.publish(EventType.ENGINE_FALLBACK, engine=eng.name, display_name=eng.display_name, is_ai=eng.is_ai, reason=reason)
+        self.bus.publish(
+            EventType.ENGINE_FALLBACK, engine=eng.name, display_name=eng.display_name, is_ai=eng.is_ai, reason=reason
+        )
 
     # ------------------------------------------------------------ traitement
     def process(self, block: np.ndarray) -> np.ndarray:
@@ -205,7 +224,10 @@ class VoiceConverter:
                 spec = self._spec
                 if spec and spec.fallback and self.auto_fallback:
                     self._overload_since = None
-                    self._activate_fallback(spec, f"{eng.display_name} trop lent pour le temps réel ({dt*1000:.0f} ms pour {budget*1000:.0f} ms)")
+                    self._activate_fallback(
+                        spec,
+                        f"{eng.display_name} trop lent pour le temps réel ({dt * 1000:.0f} ms pour {budget * 1000:.0f} ms)",
+                    )
         else:
             self._overload_since = None
 
@@ -215,7 +237,12 @@ class VoiceConverter:
         arr = np.fromiter(self.proc_times, dtype=np.float64) * 1000
         budget = self._engine.block_frames / self.sample_rate * 1000
         p95 = float(np.percentile(arr, 95))
-        return {"p50_ms": float(np.percentile(arr, 50)), "p95_ms": p95, "max_ms": float(arr.max()), "rtf": p95 / budget if budget else 0.0}
+        return {
+            "p50_ms": float(np.percentile(arr, 50)),
+            "p95_ms": p95,
+            "max_ms": float(arr.max()),
+            "rtf": p95 / budget if budget else 0.0,
+        }
 
     def close(self) -> None:
         with self._lock:

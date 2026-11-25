@@ -55,8 +55,16 @@ class FakePactl:
 
     def __init__(self, fail_module: str | None = None, hijack_default: bool = False):
         self.base_sources = parse_list(SOURCES_TXT)
-        self.base_sinks = [{"kind": "sink", "index": 52, "name": "alsa_output.pci.analog-stereo", "description": "Haut-parleurs",
-                            "properties": {}, "ports": {}}]
+        self.base_sinks = [
+            {
+                "kind": "sink",
+                "index": 52,
+                "name": "alsa_output.pci.analog-stereo",
+                "description": "Haut-parleurs",
+                "properties": {},
+                "ports": {},
+            }
+        ]
         self.mods: dict[int, tuple[str, str]] = {}
         self.next_id = 500
         self.def_source = "alsa_input.pci.analog-stereo"
@@ -72,19 +80,46 @@ class FakePactl:
         out = list(self.base_sources)
         for a in self._args("module-null-sink"):
             sn = a.split("sink_name=")[1].split()[0]
-            out.append({"kind": "source", "index": 900, "name": f"{sn}.monitor", "description": "mon", "monitor_of_sink": sn,
-                        "properties": {"device.class": "monitor"}, "ports": {}})
+            out.append(
+                {
+                    "kind": "source",
+                    "index": 900,
+                    "name": f"{sn}.monitor",
+                    "description": "mon",
+                    "monitor_of_sink": sn,
+                    "properties": {"device.class": "monitor"},
+                    "ports": {},
+                }
+            )
         for a in self._args("module-remap-source"):
             sn = a.split("source_name=")[1].split()[0]
-            out.append({"kind": "source", "index": 901, "name": sn, "description": "VoxShift Microphone", "state": "IDLE",
-                        "monitor_of_sink": "n/a", "properties": {}, "ports": {}})
+            out.append(
+                {
+                    "kind": "source",
+                    "index": 901,
+                    "name": sn,
+                    "description": "VoxShift Microphone",
+                    "state": "IDLE",
+                    "monitor_of_sink": "n/a",
+                    "properties": {},
+                    "ports": {},
+                }
+            )
         return out
 
     def sinks(self):
         out = list(self.base_sinks)
         for a in self._args("module-null-sink"):
-            out.append({"kind": "sink", "index": 902, "name": a.split("sink_name=")[1].split()[0], "description": "x",
-                        "properties": {}, "ports": {}})
+            out.append(
+                {
+                    "kind": "sink",
+                    "index": 902,
+                    "name": a.split("sink_name=")[1].split()[0],
+                    "description": "x",
+                    "properties": {},
+                    "ports": {},
+                }
+            )
         return out
 
     def modules(self):
@@ -119,8 +154,12 @@ class FakePactl:
         self.def_sink = n
 
     def server_info(self):
-        return {"Server Name": "PulseAudio (on PipeWire 1.0.5)", "Server Version": "15.0.0",
-                "Default Source": self.def_source, "Default Sink": self.def_sink}
+        return {
+            "Server Name": "PulseAudio (on PipeWire 1.0.5)",
+            "Server Version": "15.0.0",
+            "Default Source": self.def_source,
+            "Default Sink": self.def_sink,
+        }
 
 
 def test_device_detection_filters_monitors_and_voxshift():
@@ -196,10 +235,21 @@ def test_capture_moved_onto_virtual_mic_is_put_back(home):
 
     fp = FakePactl()
     VirtualMicrophone(home / "s.json", fp).create()
-    fp.base_sources.append({"kind": "source", "index": 901, "name": "voxshift_mic", "monitor_of_sink": "n/a", "properties": {}, "ports": {}})
+    fp.base_sources.append(
+        {
+            "kind": "source",
+            "index": 901,
+            "name": "voxshift_mic",
+            "monitor_of_sink": "n/a",
+            "properties": {},
+            "ports": {},
+        }
+    )
     moved = []
-    fp.source_outputs = lambda: [{"index": 77, "source": "901", "properties": {"media.name": "VoxShift — micro"}},
-                                 {"index": 78, "source": "901", "properties": {"media.name": "Chrome"}}]
+    fp.source_outputs = lambda: [
+        {"index": 77, "source": "901", "properties": {"media.name": "VoxShift — micro"}},
+        {"index": 78, "source": "901", "properties": {"media.name": "Chrome"}},
+    ]
     fp.move_source_output = lambda i, name: moved.append((i, name))
     ds = DeviceService(get_paths(), EventBus(), lambda: VoxShiftConfig(), pactl=fp)
     assert ds.enforce_capture_routing() is True

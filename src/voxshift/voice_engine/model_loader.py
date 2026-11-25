@@ -44,7 +44,10 @@ def sha256_file(path: Path, chunk: int = 4 * 1024 * 1024) -> str:
 def verify_file(path: Path, expected_sha256: str | None) -> None:
     path = Path(path)
     if not path.is_file():
-        raise ModelNotFoundError(f"Modèle introuvable : {path}", hint="Téléchargez les modèles : ./scripts/start.sh --download-models ou écran Diagnostic.")
+        raise ModelNotFoundError(
+            f"Modèle introuvable : {path}",
+            hint="Téléchargez les modèles : ./scripts/start.sh --download-models ou écran Diagnostic.",
+        )
     size = path.stat().st_size
     if size > MAX_MODEL_BYTES:
         raise ModelSecurityError(f"Fichier modèle trop volumineux ({size} octets) : {path.name}")

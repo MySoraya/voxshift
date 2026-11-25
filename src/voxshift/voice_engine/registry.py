@@ -16,9 +16,10 @@ from __future__ import annotations
 import importlib.metadata
 import importlib.util
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from voxshift.voice_engine.base import EngineAvailability, StreamSettings, VoiceEngine
 
@@ -137,8 +138,12 @@ def build_default_registry() -> EngineRegistry:
     def llvc_factory(settings, params, context):
         from voxshift.voice_engine.engines.llvc.engine import LLVCEngine
 
-        eng = LLVCEngine(settings, context["llvc_checkpoint"], context.get("llvc_sha256"),
-                         torch_threads=int(context.get("torch_threads", 0)))
+        eng = LLVCEngine(
+            settings,
+            context["llvc_checkpoint"],
+            context.get("llvc_sha256"),
+            torch_threads=int(context.get("torch_threads", 0)),
+        )
         eng.configure(params)
         return eng
 
@@ -161,23 +166,80 @@ def build_default_registry() -> EngineRegistry:
 
         return RemoteEngine.availability()
 
-    reg.register(EngineInfo("passthrough", "Voix originale", False, passthrough_factory, EngineAvailability.ok, default_block_ms=20,
-                            description="Aucune transformation."))
-    reg.register(EngineInfo("dsp", "DSP (non-IA)", False, dsp_factory, EngineAvailability.ok, default_block_ms=40,
-                            description="Décalage de hauteur et de formants par vocodeur de phase. Rapide, moins naturel."))
-    reg.register(EngineInfo("rvc", "RVC v2 (IA)", True, rvc_factory, rvc_availability, default_block_ms=250,
-                            description="Conversion vocale neuronale RVC (HuBERT + RMVPE + NSF-HiFiGAN)."))
-    reg.register(EngineInfo("llvc", "LLVC (IA temps réel)", True, llvc_factory, llvc_availability, default_block_ms=80,
-                            description="Conversion neuronale à faible latence conçue pour le CPU (une voix cible féminine)."))
+    reg.register(
+        EngineInfo(
+            "passthrough",
+            "Voix originale",
+            False,
+            passthrough_factory,
+            EngineAvailability.ok,
+            default_block_ms=20,
+            description="Aucune transformation.",
+        )
+    )
+    reg.register(
+        EngineInfo(
+            "dsp",
+            "DSP (non-IA)",
+            False,
+            dsp_factory,
+            EngineAvailability.ok,
+            default_block_ms=40,
+            description="Décalage de hauteur et de formants par vocodeur de phase. Rapide, moins naturel.",
+        )
+    )
+    reg.register(
+        EngineInfo(
+            "rvc",
+            "RVC v2 (IA)",
+            True,
+            rvc_factory,
+            rvc_availability,
+            default_block_ms=250,
+            description="Conversion vocale neuronale RVC (HuBERT + RMVPE + NSF-HiFiGAN).",
+        )
+    )
+    reg.register(
+        EngineInfo(
+            "llvc",
+            "LLVC (IA temps réel)",
+            True,
+            llvc_factory,
+            llvc_availability,
+            default_block_ms=80,
+            description="Conversion neuronale à faible latence conçue pour le CPU (une voix cible féminine).",
+        )
+    )
+
     def openvoice_factory(settings, params, context):
         from voxshift.core.exceptions import EngineUnavailableError
 
-        raise EngineUnavailableError("Les voix clonées ne fonctionnent qu'en conversion de fichiers sur cet ordinateur.",
-                                     hint="Bibliothèque vocale > « Convertir… », ou voxshift-cli clone convert.")
+        raise EngineUnavailableError(
+            "Les voix clonées ne fonctionnent qu'en conversion de fichiers sur cet ordinateur.",
+            hint="Bibliothèque vocale > « Convertir… », ou voxshift-cli clone convert.",
+        )
 
-    reg.register(EngineInfo("openvoice", "OpenVoice V2 (IA, fichiers)", True, openvoice_factory, EngineAvailability.ok,
-                            default_block_ms=1000, realtime=False,
-                            description="Clonage de timbre sans entraînement à partir d'un court extrait (consentement requis)."))
-    reg.register(EngineInfo("remote", "Serveur distant (IA)", True, remote_factory, remote_availability, default_block_ms=250,
-                            description="Délègue l'inférence à un serveur VoxShift (GPU) que vous contrôlez."))
+    reg.register(
+        EngineInfo(
+            "openvoice",
+            "OpenVoice V2 (IA, fichiers)",
+            True,
+            openvoice_factory,
+            EngineAvailability.ok,
+            default_block_ms=1000,
+            realtime=False,
+            description="Clonage de timbre sans entraînement à partir d'un court extrait (consentement requis).",
+        )
+    )
+    reg.register(
+        EngineInfo(
+            "remote",
+            "Serveur distant (IA)",
+            True,
+            remote_factory,
+            remote_availability,
+            default_block_ms=250,
+            description="Délègue l'inférence à un serveur VoxShift (GPU) que vous contrôlez.",
+        )
+    )
     return reg

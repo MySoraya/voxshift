@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import threading
 import time
-from typing import Callable, Protocol
+from collections.abc import Callable
+from typing import Protocol
 
 import numpy as np
 
@@ -69,10 +71,16 @@ class CaptureThread:
     croissant (reconnexion) tant que le pipeline tourne.
     """
 
-    def __init__(self, factory: SourceFactory, ring: AudioRing, fragment: int = 480,
-                 on_error: Callable[[Exception], None] | None = None,
-                 on_recovered: Callable[[], None] | None = None, reconnect: bool = True,
-                 tap: Callable[[np.ndarray], None] | None = None):
+    def __init__(
+        self,
+        factory: SourceFactory,
+        ring: AudioRing,
+        fragment: int = 480,
+        on_error: Callable[[Exception], None] | None = None,
+        on_recovered: Callable[[], None] | None = None,
+        reconnect: bool = True,
+        tap: Callable[[np.ndarray], None] | None = None,
+    ):
         self.factory = factory
         self.ring = ring
         self.fragment = fragment
@@ -143,10 +151,8 @@ class CaptureThread:
                 if self.on_error:
                     self.on_error(exc)
             finally:
-                try:
+                with contextlib.suppress(Exception):
                     self._source.close()
-                except Exception:
-                    pass
                 self._source = None
             if not self.reconnect:
                 return

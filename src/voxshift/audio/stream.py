@@ -104,6 +104,10 @@ class LevelMeter:
         rms = float(np.sqrt(np.mean(x * x)))
         rms_db = 20 * np.log10(rms) if rms > 1e-7 else -120.0
         peak_db = 20 * np.log10(peak) if peak > 1e-7 else -120.0
-        self.rms_db = max(rms_db, self.rms_db * self.decay + rms_db * (1 - self.decay)) if rms_db > self.rms_db else self.rms_db * self.decay + rms_db * (1 - self.decay)
+        self.rms_db = (
+            max(rms_db, self.rms_db * self.decay + rms_db * (1 - self.decay))
+            if rms_db > self.rms_db
+            else self.rms_db * self.decay + rms_db * (1 - self.decay)
+        )
         self.peak_db = max(peak_db, self.peak_db - 1.5)
         self.clip = peak >= 0.999

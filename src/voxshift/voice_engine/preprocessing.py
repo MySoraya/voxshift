@@ -29,7 +29,9 @@ class NoiseGate:
     sons à partir du bruit de fond). Les transitions sont lissées sur 10 ms.
     """
 
-    def __init__(self, sample_rate: int, threshold_db: float = -55.0, hold_ms: float = 150.0, hysteresis_db: float = 4.0):
+    def __init__(
+        self, sample_rate: int, threshold_db: float = -55.0, hold_ms: float = 150.0, hysteresis_db: float = 4.0
+    ):
         self.sr = sample_rate
         self.frame = sample_rate // 100
         self.set_threshold(threshold_db, hysteresis_db)
@@ -128,7 +130,7 @@ class SpectralDenoiser:
 
     def _frame(self, seg: np.ndarray) -> np.ndarray:
         spec = np.fft.rfft(seg * self.win)
-        p = spec.real ** 2 + spec.imag ** 2
+        p = spec.real**2 + spec.imag**2
         self.frames += 1
         self.p_smooth = p.copy() if self.p_smooth is None else 0.8 * self.p_smooth + 0.2 * p
         # Statistiques de minima sur deux sous-fenêtres glissantes, biais compensé
@@ -138,7 +140,7 @@ class SpectralDenoiser:
         self.noise = self.BIAS * np.minimum(self.min_cur, self.min_prev)
         noise = np.maximum(self.noise, 1e-10)
         post = p / noise
-        prio = 0.96 * (self.prev_gain ** 2) * self.prev_post + 0.04 * np.maximum(post - 1.0, 0.0)
+        prio = 0.96 * (self.prev_gain**2) * self.prev_post + 0.04 * np.maximum(post - 1.0, 0.0)
         gain = prio / (1.0 + prio)
         gain = np.maximum(gain, self.g_min)
         self.prev_gain, self.prev_post = gain, post

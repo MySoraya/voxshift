@@ -5,6 +5,7 @@ Utilisée à l'identique par l'interface graphique et la CLI.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import threading
@@ -37,10 +38,18 @@ class VoxShiftApplication:
         self.registry.load_plugins_dir(self.paths.plugins_dir)
         self.models = ModelManager(self.paths.models_manifest, self.paths.models_dir)
         self.devices = DeviceService(self.paths, self.bus, self.config_provider)
-        self.voices = VoiceService(self.paths.builtin_voices_dir, self.paths.user_voices_dir, self.models, self.bus, self.config_provider)
+        self.voices = VoiceService(
+            self.paths.builtin_voices_dir, self.paths.user_voices_dir, self.models, self.bus, self.config_provider
+        )
         cfg = self.config
-        self.converter = VoiceConverter(self.registry, self.bus, cfg.audio.sample_rate, cfg.engine.crossfade_ms,
-                                        cfg.engine.extra_context_ms, cfg.engine.auto_fallback)
+        self.converter = VoiceConverter(
+            self.registry,
+            self.bus,
+            cfg.audio.sample_rate,
+            cfg.engine.crossfade_ms,
+            cfg.engine.extra_context_ms,
+            cfg.engine.auto_fallback,
+        )
         self.pipeline = AudioPipeline(self.converter, self.bus, self._pipeline_options())
         self.perf = PerformanceMonitor()
         self.current_profile: VoiceProfile | None = None
@@ -67,10 +76,16 @@ class VoxShiftApplication:
     def _pipeline_options(self) -> PipelineOptions:
         a = self.config.audio
         return PipelineOptions(
-            sample_rate=a.sample_rate, fragment=a.sample_rate * a.fragment_ms // 1000,
-            input_gain_db=a.input_gain_db, output_gain_db=a.output_gain_db, monitor_gain_db=a.monitor_gain_db,
-            highpass_hz=a.highpass_hz, noise_gate_db=a.noise_gate_db, denoise_strength=a.denoise_strength,
-            safety_ms=a.safety_ms, reconnect=a.reconnect,
+            sample_rate=a.sample_rate,
+            fragment=a.sample_rate * a.fragment_ms // 1000,
+            input_gain_db=a.input_gain_db,
+            output_gain_db=a.output_gain_db,
+            monitor_gain_db=a.monitor_gain_db,
+            highpass_hz=a.highpass_hz,
+            noise_gate_db=a.noise_gate_db,
+            denoise_strength=a.denoise_strength,
+            safety_ms=a.safety_ms,
+            reconnect=a.reconnect,
         )
 
     # ---------------------------------------------------------------- voix
@@ -88,8 +103,10 @@ class VoxShiftApplication:
         prof = self.voices.get(profile_id)
         spec = self.voices.engine_spec(prof)  # lève ConsentRequiredError si besoin
         if spec.engine == "remote" and not self.config.privacy.allow_remote_audio:
-            raise PrivacyError("L'envoi de votre voix vers un serveur distant n'est pas autorisé.",
-                               hint="Paramètres > Confidentialité : autorisez explicitement le mode distant.")
+            raise PrivacyError(
+                "L'envoi de votre voix vers un serveur distant n'est pas autorisé.",
+                hint="Paramètres > Confidentialité : autorisez explicitement le mode distant.",
+            )
         if spec.engine in ("rvc", "llvc"):
             self._ensure_torch()
         self.current_profile = prof
@@ -185,10 +202,8 @@ class VoxShiftApplication:
         return self.paths.run_dir / "voxshift.pid"
 
     def _write_pid(self) -> None:
-        try:
+        with contextlib.suppress(OSError):
             self.pid_file.write_text(str(os.getpid()))
-        except OSError:
-            pass
 
     def _remove_pid(self) -> None:
         try:

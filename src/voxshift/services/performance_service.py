@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import subprocess
@@ -42,8 +43,12 @@ class PerformanceMonitor:
         gpu = ""
         if self._has_nvidia:
             try:
-                gpu = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader"],
-                                     capture_output=True, text=True, timeout=2).stdout.strip()
+                gpu = subprocess.run(
+                    ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader"],
+                    capture_output=True,
+                    text=True,
+                    timeout=2,
+                ).stdout.strip()
             except Exception:
                 gpu = ""
         s = PerfSample(
@@ -81,7 +86,5 @@ class PerformanceMonitor:
         while not self._stop.wait(self.interval):
             s = self.sample()
             for cb in list(self._listeners):
-                try:
+                with contextlib.suppress(Exception):
                     cb(s)
-                except Exception:
-                    pass

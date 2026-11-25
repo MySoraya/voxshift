@@ -19,7 +19,6 @@ import logging
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Callable
 
 import numpy as np
 
@@ -143,7 +142,9 @@ class AudioPipeline:
             self.hpf = HighPassFilter(self.opt.sample_rate, self.opt.highpass_hz)
 
     # ------------------------------------------------------------- démarrage
-    def start(self, source: SourceFactory, vmic_sink: SinkFactory | None, monitor_sink: SinkFactory | None = None) -> None:
+    def start(
+        self, source: SourceFactory, vmic_sink: SinkFactory | None, monitor_sink: SinkFactory | None = None
+    ) -> None:
         if self.running:
             self.stop()
         self._stop.clear()
@@ -164,14 +165,29 @@ class AudioPipeline:
             self.bus.publish(EventType.DEVICE_LOST, kind="output", message=getattr(exc, "message", str(exc)))
 
         prebuf = self._prebuffer_frames()
-        self.capture = CaptureThread(source, self.in_ring, self.opt.fragment, on_error=cap_err, on_recovered=cap_ok,
-                                     reconnect=self.opt.reconnect)
+        self.capture = CaptureThread(
+            source, self.in_ring, self.opt.fragment, on_error=cap_err, on_recovered=cap_ok, reconnect=self.opt.reconnect
+        )
         if vmic_sink is not None:
-            self.playback = PlaybackThread(vmic_sink, self.out_ring, prebuf, self.opt.fragment, on_error=out_err,
-                                           reconnect=self.opt.reconnect, name="vmic-playback")
+            self.playback = PlaybackThread(
+                vmic_sink,
+                self.out_ring,
+                prebuf,
+                self.opt.fragment,
+                on_error=out_err,
+                reconnect=self.opt.reconnect,
+                name="vmic-playback",
+            )
         if monitor_sink is not None:
-            self.monitor = PlaybackThread(monitor_sink, self.mon_ring, prebuf, self.opt.fragment, on_error=out_err,
-                                          reconnect=self.opt.reconnect, name="monitor-playback")
+            self.monitor = PlaybackThread(
+                monitor_sink,
+                self.mon_ring,
+                prebuf,
+                self.opt.fragment,
+                on_error=out_err,
+                reconnect=self.opt.reconnect,
+                name="monitor-playback",
+            )
         self._worker = threading.Thread(target=self._work, name="voice-worker", daemon=True)
         for t in (self.playback, self.monitor):
             if t:
@@ -181,8 +197,11 @@ class AudioPipeline:
         self._stats_thread = threading.Thread(target=self._stats_loop, name="pipeline-stats", daemon=True)
         self._stats_thread.start()
         self.bus.publish(EventType.PIPELINE_STARTED)
-        log.info("Pipeline démarré (bloc %d ms, pré-remplissage %d ms)",
-                 1000 * self.converter.block_frames // self.opt.sample_rate, 1000 * prebuf // self.opt.sample_rate)
+        log.info(
+            "Pipeline démarré (bloc %d ms, pré-remplissage %d ms)",
+            1000 * self.converter.block_frames // self.opt.sample_rate,
+            1000 * prebuf // self.opt.sample_rate,
+        )
 
     def _prebuffer_frames(self) -> int:
         # Le moteur livre des blocs entiers : la marge couvre la variabilité du calcul.
@@ -216,8 +235,14 @@ class AudioPipeline:
             self.monitor = None
         self.mon_ring.clear()
         if sink is not None and self.running:
-            self.monitor = PlaybackThread(sink, self.mon_ring, self._prebuffer_frames(), self.opt.fragment,
-                                          reconnect=self.opt.reconnect, name="monitor-playback")
+            self.monitor = PlaybackThread(
+                sink,
+                self.mon_ring,
+                self._prebuffer_frames(),
+                self.opt.fragment,
+                reconnect=self.opt.reconnect,
+                name="monitor-playback",
+            )
             self.monitor.start()
 
     # ---------------------------------------------------------------- worker

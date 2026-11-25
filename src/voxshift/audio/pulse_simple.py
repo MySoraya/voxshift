@@ -61,8 +61,15 @@ def _load():
             ) from exc
         lib.pa_simple_new.restype = ctypes.c_void_p
         lib.pa_simple_new.argtypes = [
-            ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_char_p,
-            ctypes.POINTER(_SampleSpec), ctypes.c_void_p, ctypes.POINTER(_BufferAttr), ctypes.POINTER(ctypes.c_int),
+            ctypes.c_char_p,
+            ctypes.c_char_p,
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_char_p,
+            ctypes.POINTER(_SampleSpec),
+            ctypes.c_void_p,
+            ctypes.POINTER(_BufferAttr),
+            ctypes.POINTER(ctypes.c_int),
         ]
         lib.pa_simple_read.restype = ctypes.c_int
         lib.pa_simple_read.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_int)]
@@ -99,7 +106,9 @@ def _strerror(code: int) -> str:
 class _PulseStream:
     direction = 0
 
-    def __init__(self, device: str | None, rate: int, channels: int, app_name: str, stream_name: str, attr: _BufferAttr):
+    def __init__(
+        self, device: str | None, rate: int, channels: int, app_name: str, stream_name: str, attr: _BufferAttr
+    ):
         lib = _load()
         self.rate = int(rate)
         self.channels = int(channels)
@@ -107,8 +116,15 @@ class _PulseStream:
         ss = _SampleSpec(PA_SAMPLE_FLOAT32LE, self.rate, self.channels)
         err = ctypes.c_int(0)
         self._handle = lib.pa_simple_new(
-            None, app_name.encode(), self.direction, device.encode() if device else None,
-            stream_name.encode(), ctypes.byref(ss), None, ctypes.byref(attr), ctypes.byref(err),
+            None,
+            app_name.encode(),
+            self.direction,
+            device.encode() if device else None,
+            stream_name.encode(),
+            ctypes.byref(ss),
+            None,
+            ctypes.byref(attr),
+            ctypes.byref(err),
         )
         if not self._handle:
             raise AudioBackendError(
@@ -149,8 +165,15 @@ class PulseCapture(_PulseStream):
 
     direction = PA_STREAM_RECORD
 
-    def __init__(self, device: str | None, rate: int = 48000, channels: int = 1, fragment_frames: int = 480,
-                 app_name: str = "VoxShift", stream_name: str = "VoxShift — capture micro"):
+    def __init__(
+        self,
+        device: str | None,
+        rate: int = 48000,
+        channels: int = 1,
+        fragment_frames: int = 480,
+        app_name: str = "VoxShift",
+        stream_name: str = "VoxShift — capture micro",
+    ):
         attr = _BufferAttr(_UINT32_MAX, _UINT32_MAX, _UINT32_MAX, _UINT32_MAX, fragment_frames * 4 * channels)
         super().__init__(device, rate, channels, app_name, stream_name, attr)
 
@@ -170,8 +193,15 @@ class PulsePlayback(_PulseStream):
 
     direction = PA_STREAM_PLAYBACK
 
-    def __init__(self, device: str | None, rate: int = 48000, channels: int = 1, buffer_ms: int = 40,
-                 app_name: str = "VoxShift", stream_name: str = "VoxShift — sortie"):
+    def __init__(
+        self,
+        device: str | None,
+        rate: int = 48000,
+        channels: int = 1,
+        buffer_ms: int = 40,
+        app_name: str = "VoxShift",
+        stream_name: str = "VoxShift — sortie",
+    ):
         tlen = int(rate * buffer_ms / 1000) * 4 * channels
         attr = _BufferAttr(_UINT32_MAX, tlen, _UINT32_MAX, _UINT32_MAX, _UINT32_MAX)
         super().__init__(device, rate, channels, app_name, stream_name, attr)

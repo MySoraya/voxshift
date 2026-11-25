@@ -131,7 +131,7 @@ def yin_f0(
     w = frame // 2
     # Fonction de différence via FFT : r(τ) = Σ_{j<W} x_j · x_{j+τ}
     # (la corrélation doit porter sur la demi-fenêtre W, pas sur toute la trame)
-    fft_n = 1 << int(math.ceil(math.log2(2 * frame)))
+    fft_n = 1 << math.ceil(math.log2(2 * frame))
     spec_full = np.fft.rfft(frames, fft_n, axis=1)
     spec_head = np.fft.rfft(frames[:, :w], fft_n, axis=1)
     acf = np.fft.irfft(spec_full * np.conj(spec_head), fft_n, axis=1)[:, : tau_max + 1]

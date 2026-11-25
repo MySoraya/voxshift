@@ -4,7 +4,6 @@ import datetime as dt
 import hashlib
 import http.server
 import os
-import pickle
 import threading
 import time
 from pathlib import Path
@@ -127,7 +126,9 @@ def test_real_person_voice_requires_consent(home, tmp_path, monkeypatch):
         app.voices.import_rvc_model("Marie", "Naturel personnalisé", "", pth, None, "real-person")
     future = (dt.date.today() + dt.timedelta(days=3)).isoformat()
     with pytest.raises(ConsentRequiredError):
-        app.voices.import_rvc_model("Marie", "Naturel personnalisé", "", pth, vs.Consent("Marie", future, "appels", "moi"), "real-person")
+        app.voices.import_rvc_model(
+            "Marie", "Naturel personnalisé", "", pth, vs.Consent("Marie", future, "appels", "moi"), "real-person"
+        )
     ok = vs.Consent("Marie D.", dt.date.today().isoformat(), "appels familiaux", "Soraya")
     prof = app.voices.import_rvc_model("Marie", "Naturel personnalisé", "test", pth, ok, "real-person")
     assert prof.consent.subject_name == "Marie D." and (prof.directory / "profile.yaml").is_file()
@@ -201,8 +202,10 @@ def test_model_download_resume_and_verify(tmp_path):
     url = f"http://127.0.0.1:{srv.server_address[1]}/m.bin"
     sha = hashlib.sha256(payload).hexdigest()
     man = tmp_path / "man.yaml"
-    man.write_text(f"models:\n  t:\n    title: T\n    required: true\n    license: MIT\n    files:\n"
-                   f"      - {{path: x/m.bin, url: '{url}', size: {len(payload)}, sha256: {sha}}}\n")
+    man.write_text(
+        f"models:\n  t:\n    title: T\n    required: true\n    license: MIT\n    files:\n"
+        f"      - {{path: x/m.bin, url: '{url}', size: {len(payload)}, sha256: {sha}}}\n"
+    )
     mm = ModelManager(man, tmp_path / "models")
     (tmp_path / "models/x").mkdir(parents=True)
     (tmp_path / "models/x/m.bin.part").write_bytes(payload[:100_000])  # téléchargement interrompu
@@ -224,17 +227,25 @@ def test_remote_engine_roundtrip_and_auth():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     port = srv.server_address[1]
     settings = StreamSettings(SR, 20)
-    eng = RemoteEngine(settings, RemoteConfig(port=port, token="secret-token-123"), {"profile_id": "x"},
-                       PrivacyConfig(allow_remote_audio=True))
+    eng = RemoteEngine(
+        settings,
+        RemoteConfig(port=port, token="secret-token-123"),
+        {"profile_id": "x"},
+        PrivacyConfig(allow_remote_audio=True),
+    )
     eng.configure({})
     x = np.linspace(-0.5, 0.5, eng.block_frames).astype(np.float32)
     np.testing.assert_allclose(eng.process(x), x * 2, atol=1e-6)
     eng.close()
-    bad = RemoteEngine(settings, RemoteConfig(port=port, token="mauvais-jeton-xx"), {}, PrivacyConfig(allow_remote_audio=True))
+    bad = RemoteEngine(
+        settings, RemoteConfig(port=port, token="mauvais-jeton-xx"), {}, PrivacyConfig(allow_remote_audio=True)
+    )
     with pytest.raises(RemoteEngineError):
         bad.configure({})
     with pytest.raises(PrivacyError):
-        RemoteEngine(settings, RemoteConfig(port=port, token="secret-token-123"), {}, PrivacyConfig(allow_remote_audio=False))
+        RemoteEngine(
+            settings, RemoteConfig(port=port, token="secret-token-123"), {}, PrivacyConfig(allow_remote_audio=False)
+        )
     srv.shutdown()
     srv.server_close()
 
@@ -270,8 +281,15 @@ def test_pipeline_end_to_end_with_dsp():
     assert st.blocks > 30 and st.underruns <= 2
     v = y[np.abs(y) > 1e-4]
     assert v.size > SR
-    f0 = np.median([f for f in __import__("voxshift.voice_engine.dsp_utils", fromlist=["x"]).yin_f0(
-        __import__("voxshift.voice_engine.dsp_utils", fromlist=["x"]).resample(v, SR, 16000), 16000, 160) if f > 0])
+    f0 = np.median(
+        [
+            f
+            for f in __import__("voxshift.voice_engine.dsp_utils", fromlist=["x"]).yin_f0(
+                __import__("voxshift.voice_engine.dsp_utils", fromlist=["x"]).resample(v, SR, 16000), 16000, 160
+            )
+            if f > 0
+        ]
+    )
     assert abs(f0 - 280.0) / 280.0 < 0.05
     assert st.est_latency_ms > 0
 
@@ -281,4 +299,4 @@ def test_pipeline_bypass_sends_original_voice():
     y, st = _run_pipeline(EngineSpec("scale", {"k": 0.0}, {}, "t", "t"), x, bypass_at=0.8)
     assert st.bypass
     assert np.sqrt(np.mean(y[: int(0.5 * SR)] ** 2)) < 1e-3  # transformé (= silence ici)
-    assert np.sqrt(np.mean(y[int(1.3 * SR): int(2.0 * SR)] ** 2)) > 0.03  # voix originale après bascule
+    assert np.sqrt(np.mean(y[int(1.3 * SR) : int(2.0 * SR)] ** 2)) > 0.03  # voix originale après bascule

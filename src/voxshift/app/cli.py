@@ -38,8 +38,10 @@ def _demo_audio(paths) -> tuple[np.ndarray, str]:
     for p in sorted(paths.samples_dir.glob("*.wav")):
         x, _ = read_wav(p, 48000)
         return x, p.name
-    raise VoxShiftError("Aucun extrait de démonstration dans assets/samples/",
-                        hint="Lancez ./scripts/install.sh (télécharge un extrait LibriSpeech CC BY 4.0) ou fournissez --input fichier.wav")
+    raise VoxShiftError(
+        "Aucun extrait de démonstration dans assets/samples/",
+        hint="Lancez ./scripts/install.sh (télécharge un extrait LibriSpeech CC BY 4.0) ou fournissez --input fichier.wav",
+    )
 
 
 def _load_input(args, paths) -> tuple[np.ndarray, str]:
@@ -116,13 +118,15 @@ def cmd_models(args) -> int:
                 state += ", SHA-256 OK"
             elif s.verified is False:
                 state += f", ERREUR : {s.problem}"
-            print(f"{e.id:16s} {e.total_size/1e6:7.1f} Mo  {'requis' if e.required else 'option'}  {state}  — {e.license}")
+            print(
+                f"{e.id:16s} {e.total_size / 1e6:7.1f} Mo  {'requis' if e.required else 'option'}  {state}  — {e.license}"
+            )
         return 0
     ids = args.ids or [m for m, e in mm.entries.items() if e.required]
 
     def progress(mid, done, total):
         pct = 100 * done / total if total else 100
-        sys.stdout.write(f"\r{mid}: {pct:5.1f} % ({done/1e6:.1f}/{total/1e6:.1f} Mo)")
+        sys.stdout.write(f"\r{mid}: {pct:5.1f} % ({done / 1e6:.1f}/{total / 1e6:.1f} Mo)")
         sys.stdout.flush()
 
     for mid in ids:
@@ -140,7 +144,7 @@ def cmd_convert(args) -> int:
     y = app.preview(args.voice, x)
     dt = time.perf_counter() - t0
     write_wav(Path(args.output), y, 48000)
-    print(f"{name} → {args.output} ({len(x)/48000:.1f} s audio traités en {dt:.1f} s, voix {args.voice})")
+    print(f"{name} → {args.output} ({len(x) / 48000:.1f} s audio traités en {dt:.1f} s, voix {args.voice})")
     return 0
 
 
@@ -186,22 +190,35 @@ def cmd_bench(args) -> int:
     arr = np.array(times) * 1000
     budget = 1000 * n / 48000
     res = {
-        "voice": args.voice, "engine": eng.display_name, "is_ai": eng.is_ai, "input": name,
-        "audio_seconds": round(len(sig) / 48000, 1), "block_ms": round(budget, 1),
+        "voice": args.voice,
+        "engine": eng.display_name,
+        "is_ai": eng.is_ai,
+        "input": name,
+        "audio_seconds": round(len(sig) / 48000, 1),
+        "block_ms": round(budget, 1),
         "algorithmic_latency_ms": round(1000 * eng.algorithmic_latency_s, 1),
-        "load_s": round(load_s, 2), "blocks": len(times),
-        "proc_p50_ms": round(float(np.percentile(arr, 50)), 1), "proc_p95_ms": round(float(np.percentile(arr, 95)), 1),
+        "load_s": round(load_s, 2),
+        "blocks": len(times),
+        "proc_p50_ms": round(float(np.percentile(arr, 50)), 1),
+        "proc_p95_ms": round(float(np.percentile(arr, 95)), 1),
         "proc_max_ms": round(float(arr.max()), 1),
-        "rtf_p50": round(float(np.percentile(arr, 50)) / budget, 3), "rtf_p95": round(float(np.percentile(arr, 95)) / budget, 3),
+        "rtf_p50": round(float(np.percentile(arr, 50)) / budget, 3),
+        "rtf_p95": round(float(np.percentile(arr, 95)) / budget, 3),
         "realtime_ok": bool(np.percentile(arr, 95) < budget),
-        "est_latency_ms": round(1000 * eng.algorithmic_latency_s + float(np.percentile(arr, 50)) + app.config.audio.safety_ms + 30, 1),
-        "cpu_percent_machine": round(cpu, 1), "rss_mb": round(proc.memory_info().rss / 1e6, 0),
+        "est_latency_ms": round(
+            1000 * eng.algorithmic_latency_s + float(np.percentile(arr, 50)) + app.config.audio.safety_ms + 30, 1
+        ),
+        "cpu_percent_machine": round(cpu, 1),
+        "rss_mb": round(proc.memory_info().rss / 1e6, 0),
         "wall_s": round(wall, 1),
     }
     if stage and any(s[0] for s in stage):
         st = np.array([s for s in stage if s[0] > 0]) * 1000
-        res["stage_p50_ms"] = {"hubert": round(float(np.median(st[:, 0])), 1), "f0": round(float(np.median(st[:, 1])), 1),
-                               "synth": round(float(np.median(st[:, 2])), 1)}
+        res["stage_p50_ms"] = {
+            "hubert": round(float(np.median(st[:, 0])), 1),
+            "f0": round(float(np.median(st[:, 1])), 1),
+            "synth": round(float(np.median(st[:, 2])), 1),
+        }
     if hasattr(eng, "describe"):
         res["engine_detail"] = eng.describe()
     eng.close()
@@ -264,11 +281,17 @@ def cmd_test_route(args) -> int:
         corr = best
     ok = level_db > -45 and corr > 0.6
     res = {
-        "voice": args.voice, "engine": stats.engine_display, "is_ai": stats.is_ai,
-        "captured_s": round(len(got) / 48000, 2), "captured_level_dbfs": round(level_db, 1),
-        "envelope_correlation_with_expected": round(corr, 3), "measured_offset_ms": lag * 10,
-        "proc_p50_ms": round(stats.proc_p50_ms, 1), "proc_p95_ms": round(stats.proc_p95_ms, 1),
-        "underruns": stats.underruns, "result": "OK" if ok else "ÉCHEC",
+        "voice": args.voice,
+        "engine": stats.engine_display,
+        "is_ai": stats.is_ai,
+        "captured_s": round(len(got) / 48000, 2),
+        "captured_level_dbfs": round(level_db, 1),
+        "envelope_correlation_with_expected": round(corr, 3),
+        "measured_offset_ms": lag * 10,
+        "proc_p50_ms": round(stats.proc_p50_ms, 1),
+        "proc_p95_ms": round(stats.proc_p95_ms, 1),
+        "underruns": stats.underruns,
+        "result": "OK" if ok else "ÉCHEC",
     }
     print(json.dumps(res, ensure_ascii=False, indent=2))
     if not args.keep_vmic and app.config.virtual_mic.remove_on_exit:
@@ -291,8 +314,11 @@ def cmd_run(args) -> int:
         t_end = time.monotonic() + args.duration if args.duration else None
         while not stop.wait(2.0):
             s = app.pipeline.stats()
-            print(f"\r{s.engine_display:18s} entrée {s.input_rms_db:6.1f} dB · calcul p50 {s.proc_p50_ms:5.0f} ms"
-                  f" p95 {s.proc_p95_ms:5.0f} ms · latence ≈ {s.est_latency_ms:5.0f} ms · coupures {s.underruns}", end="")
+            print(
+                f"\r{s.engine_display:18s} entrée {s.input_rms_db:6.1f} dB · calcul p50 {s.proc_p50_ms:5.0f} ms"
+                f" p95 {s.proc_p95_ms:5.0f} ms · latence ≈ {s.est_latency_ms:5.0f} ms · coupures {s.underruns}",
+                end="",
+            )
             if t_end and time.monotonic() > t_end:
                 break
         print()
@@ -341,10 +367,22 @@ def cmd_import_voice(args) -> int:
     app = _app()
     consent = None
     if args.identity == "real-person":
-        consent = Consent(subject_name=args.subject or "", granted_on=args.consent_date or "", scope=args.scope or "",
-                          declared_by=args.declared_by or "", evidence_file=args.evidence)
-    prof = app.voices.import_rvc_model(args.name, args.category, args.description or "", Path(args.pth), consent,
-                                       args.identity, Path(args.index) if args.index else None)
+        consent = Consent(
+            subject_name=args.subject or "",
+            granted_on=args.consent_date or "",
+            scope=args.scope or "",
+            declared_by=args.declared_by or "",
+            evidence_file=args.evidence,
+        )
+    prof = app.voices.import_rvc_model(
+        args.name,
+        args.category,
+        args.description or "",
+        Path(args.pth),
+        consent,
+        args.identity,
+        Path(args.index) if args.index else None,
+    )
     print(f"Voix importée : {prof.id}")
     return 0
 
@@ -376,8 +414,13 @@ def cmd_clone(args) -> int:
             ref = _record(app, args.record)
         consent = None
         if args.identity == "real-person":
-            consent = Consent(subject_name=args.subject or "", granted_on=args.consent_date or "",
-                              scope=args.scope or "", declared_by=args.declared_by or "", evidence_file=args.evidence)
+            consent = Consent(
+                subject_name=args.subject or "",
+                granted_on=args.consent_date or "",
+                scope=args.scope or "",
+                declared_by=args.declared_by or "",
+                evidence_file=args.evidence,
+            )
         prof = app.voices.create_cloned_voice(args.name, ref, 48000, consent, args.identity)
         del ref
         print(f"Voix clonée créée : {prof.id} (seule l'empreinte vocale est enregistrée)")
@@ -388,10 +431,10 @@ def cmd_clone(args) -> int:
     else:
         x = _record(app, args.record)
     t0 = time.perf_counter()
-    y = app.voices.clone_convert(prof, x, 48000, progress=lambda f: print(f"\r  conversion {f*100:5.1f} %", end=""))
+    y = app.voices.clone_convert(prof, x, 48000, progress=lambda f: print(f"\r  conversion {f * 100:5.1f} %", end=""))
     print()
     out = export_audio(Path(args.output), y, 48000)
-    print(f"{len(x)/48000:.1f} s converties en {time.perf_counter()-t0:.1f} s → {out}")
+    print(f"{len(x) / 48000:.1f} s converties en {time.perf_counter() - t0:.1f} s → {out}")
     return 0
 
 
@@ -407,7 +450,9 @@ def cmd_control(args) -> int:
     except (OSError, ValueError):
         print("VoxShift n'est pas lancé (./scripts/start.sh).")
         return 1
-    print({"bypass": "Bascule voix originale / transformée envoyée.", "call": "Bascule Mode appel envoyée."}[args.action])
+    print(
+        {"bypass": "Bascule voix originale / transformée envoyée.", "call": "Bascule Mode appel envoyée."}[args.action]
+    )
     return 0
 
 
@@ -524,7 +569,11 @@ def build_parser() -> argparse.ArgumentParser:
     v.set_defaults(fn=cmd_clone)
 
     p = sub.add_parser("control", help="piloter l'interface lancée (raccourcis clavier)")
-    p.add_argument("action", choices=["bypass", "call"], help="bypass : voix originale ↔ transformée ; call : Mode appel marche/arrêt")
+    p.add_argument(
+        "action",
+        choices=["bypass", "call"],
+        help="bypass : voix originale ↔ transformée ; call : Mode appel marche/arrêt",
+    )
     p.set_defaults(fn=cmd_control)
 
     sub.add_parser("stop", help="arrêter l'instance en cours").set_defaults(fn=cmd_stop)

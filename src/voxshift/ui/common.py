@@ -5,7 +5,8 @@ from __future__ import annotations
 import logging
 import threading
 import traceback
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any, ClassVar
 
 import numpy as np
 from PySide6.QtCore import QObject, QRectF, QRunnable, Qt, QThreadPool, QTimer, Signal
@@ -51,7 +52,7 @@ class _Task(QRunnable):
     def run(self) -> None:
         try:
             res = self.fn()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.debug("Tâche en erreur : %s", traceback.format_exc())
             self.signals.error.emit(exc)
             return
@@ -61,8 +62,11 @@ class _Task(QRunnable):
 _tasks: set[_Task] = set()
 
 
-def run_async(fn: Callable[[], Any], on_done: Callable[[Any], None] | None = None,
-              on_error: Callable[[Exception], None] | None = None) -> None:
+def run_async(
+    fn: Callable[[], Any],
+    on_done: Callable[[Any], None] | None = None,
+    on_error: Callable[[Exception], None] | None = None,
+) -> None:
     """Exécute ``fn`` hors du thread graphique ; les rappels reviennent dans le thread graphique."""
     task = _Task(fn)
     _tasks.add(task)
@@ -129,7 +133,7 @@ class LevelMeter(QWidget):
 class StatCard(QFrame):
     """Carte titre / valeur / détail avec pastille d'état."""
 
-    COLORS = {"ok": "ok", "warn": "warn", "error": "error", "info": "info", "idle": "muted"}
+    COLORS: ClassVar = {"ok": "ok", "warn": "warn", "error": "error", "info": "info", "idle": "muted"}
 
     def __init__(self, title: str, theme: str = "dark", parent=None):
         super().__init__(parent)
@@ -217,7 +221,9 @@ class AudioPlayer:
     def playing(self) -> bool:
         return bool(self._thread and self._thread.is_alive())
 
-    def play(self, audio: np.ndarray, device: str | None, sr: int = 48000, on_end: Callable[[], None] | None = None) -> None:
+    def play(
+        self, audio: np.ndarray, device: str | None, sr: int = 48000, on_end: Callable[[], None] | None = None
+    ) -> None:
         from voxshift.audio.pulse_simple import PulsePlayback
 
         self.stop()

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import threading
 import time
-from typing import Callable, Protocol
+from collections.abc import Callable
+from typing import Protocol
 
 import numpy as np
 
@@ -67,9 +69,18 @@ class PlaybackThread:
     s'adapte automatiquement à une machine plus lente au prix d'un peu de latence.
     """
 
-    def __init__(self, factory: SinkFactory, ring: AudioRing, prebuffer: int, fragment: int = 480,
-                 max_prebuffer: int | None = None, adaptive: bool = True,
-                 on_error: Callable[[Exception], None] | None = None, reconnect: bool = True, name: str = "audio-playback"):
+    def __init__(
+        self,
+        factory: SinkFactory,
+        ring: AudioRing,
+        prebuffer: int,
+        fragment: int = 480,
+        max_prebuffer: int | None = None,
+        adaptive: bool = True,
+        on_error: Callable[[Exception], None] | None = None,
+        reconnect: bool = True,
+        name: str = "audio-playback",
+    ):
         self.factory = factory
         self.ring = ring
         self.prebuffer = int(prebuffer)
@@ -153,10 +164,8 @@ class PlaybackThread:
                 if self.on_error:
                     self.on_error(exc)
             finally:
-                try:
+                with contextlib.suppress(Exception):
                     sink.close()
-                except Exception:
-                    pass
             if not self.reconnect:
                 return
             self._stop.wait(backoff)

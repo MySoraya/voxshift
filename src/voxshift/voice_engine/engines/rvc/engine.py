@@ -23,7 +23,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 import torch
@@ -90,7 +90,7 @@ class RVCEngine(VoiceEngine):
     display_name = "RVC v2 (IA)"
     is_ai = True
 
-    DEFAULTS: dict[str, Any] = {
+    DEFAULTS: ClassVar[dict[str, Any]] = {
         "speaker_id": 0,
         "pitch_mode": "relative",  # relative | target
         "semitones": 0.0,
@@ -143,11 +143,19 @@ class RVCEngine(VoiceEngine):
 
         p = self.paths
         if not Path(p.synthesizer).is_file():
-            raise EngineUnavailableError(f"Modèle de voix absent : {p.synthesizer}", hint="Téléchargez les modèles depuis l'écran Diagnostic.")
+            raise EngineUnavailableError(
+                f"Modèle de voix absent : {p.synthesizer}", hint="Téléchargez les modèles depuis l'écran Diagnostic."
+            )
         if not (Path(p.hubert_dir) / "pytorch_model.bin").is_file():
-            raise EngineUnavailableError("Modèle HuBERT absent.", hint="Téléchargez les modèles depuis l'écran Diagnostic.")
-        self.hubert = MODEL_CACHE.get(("hubert", str(p.hubert_dir)), lambda: HubertContentEncoder.from_dir(p.hubert_dir, p.hubert_sha256))
-        self.synth = MODEL_CACHE.get(("synth", str(p.synthesizer)), lambda: load_synthesizer(p.synthesizer, p.synthesizer_sha256))
+            raise EngineUnavailableError(
+                "Modèle HuBERT absent.", hint="Téléchargez les modèles depuis l'écran Diagnostic."
+            )
+        self.hubert = MODEL_CACHE.get(
+            ("hubert", str(p.hubert_dir)), lambda: HubertContentEncoder.from_dir(p.hubert_dir, p.hubert_sha256)
+        )
+        self.synth = MODEL_CACHE.get(
+            ("synth", str(p.synthesizer)), lambda: load_synthesizer(p.synthesizer, p.synthesizer_sha256)
+        )
         if not self.synth.if_f0:
             raise ModelError("Seuls les modèles RVC avec hauteur (f0) sont pris en charge en temps réel.")
         self._set_pitch_method(self.params["f0_method"])

@@ -25,11 +25,11 @@ class EngineAvailability:
     missing: list[str] = field(default_factory=list)
 
     @classmethod
-    def ok(cls) -> "EngineAvailability":
+    def ok(cls) -> EngineAvailability:
         return cls(True, "")
 
     @classmethod
-    def unavailable(cls, reason: str, missing: list[str] | None = None) -> "EngineAvailability":
+    def unavailable(cls, reason: str, missing: list[str] | None = None) -> EngineAvailability:
         return cls(False, reason, missing or [])
 
 
@@ -48,7 +48,7 @@ class StreamSettings:
         return self.sample_rate // 100
 
     def _round10(self, ms: int) -> int:
-        return max(1, int(round(ms / 10.0))) * self.zc
+        return max(1, round(ms / 10.0)) * self.zc
 
     @property
     def block_frames(self) -> int:
@@ -94,7 +94,7 @@ class VoiceEngine(abc.ABC):
     def process(self, block: np.ndarray) -> np.ndarray:
         """Traite un bloc de ``block_frames`` échantillons et renvoie le même nombre."""
 
-    def reset(self) -> None:
+    def reset(self) -> None:  # noqa: B027 - crochet optionnel
         """Vide l'historique interne (début d'un nouveau flux)."""
 
     def warmup(self) -> None:
@@ -104,7 +104,7 @@ class VoiceEngine(abc.ABC):
             self.process(silent)
         self.reset()
 
-    def close(self) -> None:
+    def close(self) -> None:  # noqa: B027 - crochet optionnel
         """Libère les ressources."""
 
     # ------------------------------------------------------------- métadonnées
@@ -126,7 +126,7 @@ def render_offline(engine: VoiceEngine, audio: np.ndarray) -> np.ndarray:
     et renvoie un signal aligné sur l'entrée (retard algorithmique compensé)."""
     sr = engine.settings.sample_rate
     n = engine.block_frames
-    delay = max(0, int(round(engine.algorithmic_latency_s * sr)) - n)
+    delay = max(0, round(engine.algorithmic_latency_s * sr) - n)
     total = len(audio) + delay + n
     total += (-total) % n
     x = np.zeros(total, dtype=np.float32)

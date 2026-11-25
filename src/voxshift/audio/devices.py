@@ -7,8 +7,8 @@ import re
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 from voxshift.audio.pactl import Pactl
 from voxshift.core.exceptions import AudioBackendError, DeviceNotFoundError
@@ -105,11 +105,18 @@ class DeviceManager:
         return [d for d in devs if include_voxshift or not d.is_voxshift]
 
     def find(self, name: str, kind: str) -> AudioDevice:
-        pool = self.inputs(include_monitors=True, include_voxshift=True) if kind == "input" else self.outputs(include_voxshift=True)
+        pool = (
+            self.inputs(include_monitors=True, include_voxshift=True)
+            if kind == "input"
+            else self.outputs(include_voxshift=True)
+        )
         for d in pool:
             if d.name == name:
                 return d
-        raise DeviceNotFoundError(f"Périphérique introuvable : {name}", hint="Il a peut-être été débranché. Choisissez-en un autre dans Paramètres.")
+        raise DeviceNotFoundError(
+            f"Périphérique introuvable : {name}",
+            hint="Il a peut-être été débranché. Choisissez-en un autre dans Paramètres.",
+        )
 
     def resolve_input(self, preferred: str | None) -> AudioDevice:
         """Micro physique à utiliser : préféré s'il existe, sinon défaut système (hors VoxShift)."""
@@ -124,7 +131,9 @@ class DeviceManager:
                 return d
         if ins:
             return ins[0]
-        raise DeviceNotFoundError("Aucun microphone détecté.", hint="Branchez un micro ou vérifiez Paramètres > Son de GNOME.")
+        raise DeviceNotFoundError(
+            "Aucun microphone détecté.", hint="Branchez un micro ou vérifiez Paramètres > Son de GNOME."
+        )
 
     def resolve_output(self, preferred: str | None) -> AudioDevice:
         outs = self.outputs()
@@ -195,9 +204,9 @@ class DeviceWatcher:
                     if not m:
                         continue
                     action, facility, idx = m.group(1), m.group(2), int(m.group(3) or -1)
-                    if facility in ("source", "sink", "card") and action in ("new", "remove"):
-                        self._queue((action, facility, idx))
-                    elif facility == "server" and action == "change":
+                    if (facility in ("source", "sink", "card") and action in ("new", "remove")) or (
+                        facility == "server" and action == "change"
+                    ):
                         self._queue((action, facility, idx))
             except Exception:
                 log.exception("Surveillance des périphériques interrompue")

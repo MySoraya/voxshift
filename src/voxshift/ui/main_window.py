@@ -3,11 +3,20 @@
 from __future__ import annotations
 
 import logging
+from typing import ClassVar
 
 import numpy as np
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QMainWindow, QMessageBox, QStackedWidget, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QMainWindow,
+    QMessageBox,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from voxshift import APP_NAME, __version__
 from voxshift.core.events import Event, EventType
@@ -25,7 +34,7 @@ log = logging.getLogger(__name__)
 class MainController:
     """Logique d'interface partagée par les pages."""
 
-    def __init__(self, app, window: "MainWindow"):
+    def __init__(self, app, window: MainWindow):
         self.app = app
         self.win = window
         self.player = AudioPlayer()
@@ -43,18 +52,26 @@ class MainController:
         cfg = self.app.config
         if cfg.privacy.show_activation_warning and not getattr(self, "_warned", False):
             r = QMessageBox.question(
-                self.win, "Activer la transformation vocale",
+                self.win,
+                "Activer la transformation vocale",
                 "Votre micro va être capturé et la voix transformée sera envoyée au micro virtuel "
                 f"« {cfg.virtual_mic.description} ».\n\nN'utilisez pas VoxShift pour vous faire passer pour une autre "
-                "personne ni pour tromper votre interlocuteur. Continuer ?")
+                "personne ni pour tromper votre interlocuteur. Continuer ?",
+            )
             if r != QMessageBox.Yes:
                 return
             self._warned = True
         self.status("Démarrage…")
-        done_msg = ("Mode appel actif : rechargez WhatsApp Web (F5) puis appelez — Chrome utilise VoxShift automatiquement"
-                    if call_mode else "Transformation active")
-        run_async(lambda: self.app.start_processing(call_mode=call_mode), lambda _: self.status(done_msg, 15000),
-                  lambda e: QMessageBox.warning(self.win, "Démarrage impossible", error_text(e)))
+        done_msg = (
+            "Mode appel actif : rechargez WhatsApp Web (F5) puis appelez — Chrome utilise VoxShift automatiquement"
+            if call_mode
+            else "Transformation active"
+        )
+        run_async(
+            lambda: self.app.start_processing(call_mode=call_mode),
+            lambda _: self.status(done_msg, 15000),
+            lambda e: QMessageBox.warning(self.win, "Démarrage impossible", error_text(e)),
+        )
 
     def set_bypass(self, on: bool) -> None:
         self.app.pipeline.set_bypass(on)
@@ -76,8 +93,9 @@ class MainController:
 
             files = sorted(self.app.paths.samples_dir.glob("*.wav"))
             if not files:
-                QMessageBox.information(self.win, "Préécoute",
-                                        "Aucun extrait de démonstration : enregistrez votre voix dans le Studio.")
+                QMessageBox.information(
+                    self.win, "Préécoute", "Aucun extrait de démonstration : enregistrez votre voix dans le Studio."
+                )
                 return None
             self._demo, _ = read_wav(files[0], 48000)
         return self._demo
@@ -91,8 +109,13 @@ class MainController:
 
 
 class MainWindow(QMainWindow):
-    PAGES = [("Tableau de bord", DashboardPage), ("Bibliothèque vocale", VoiceLibraryPage), ("Studio vocal", StudioPage),
-             ("Paramètres", SettingsPage), ("Diagnostic", DiagnosticsPage)]
+    PAGES: ClassVar = [
+        ("Tableau de bord", DashboardPage),
+        ("Bibliothèque vocale", VoiceLibraryPage),
+        ("Studio vocal", StudioPage),
+        ("Paramètres", SettingsPage),
+        ("Diagnostic", DiagnosticsPage),
+    ]
 
     def __init__(self, app, theme: str = "dark"):
         super().__init__()
@@ -164,23 +187,34 @@ class MainWindow(QMainWindow):
         if t == EventType.PIPELINE_STARTED or (t == EventType.BYPASS_CHANGED and not ev.get("bypass")):
             if self.app.pipeline.running:
                 desc = self.app.config.virtual_mic.description
-                self.banner.show_message(f"⚠ TRANSFORMATION VOCALE ACTIVE — les applications utilisant « {desc} » "
-                                         "entendent la voix transformée.", "active")
+                self.banner.show_message(
+                    f"⚠ TRANSFORMATION VOCALE ACTIVE — les applications utilisant « {desc} » "
+                    "entendent la voix transformée.",
+                    "active",
+                )
         elif t == EventType.BYPASS_CHANGED and ev.get("bypass"):
             self.banner.show_message("Voix originale transmise (transformation en pause).", "warn")
         elif t == EventType.PIPELINE_STOPPED:
             self.banner.hide()
         elif t == EventType.ENGINE_FALLBACK:
-            self.fallback_banner.show_message(f"Repli sur « {ev.get('display_name')} » (non-IA) : {ev.get('reason')}. "
-                                              "Réduisez le contexte ou augmentez le bloc dans Paramètres, ou utilisez le mode distant.", "warn")
+            self.fallback_banner.show_message(
+                f"Repli sur « {ev.get('display_name')} » (non-IA) : {ev.get('reason')}. "
+                "Réduisez le contexte ou augmentez le bloc dans Paramètres, ou utilisez le mode distant.",
+                "warn",
+            )
         elif t == EventType.ENGINE_READY:
             self.fallback_banner.hide()
-            self.statusBar().showMessage(f"Voix prête : {ev.get('display_name')} (chargée en {ev.get('load_s', 0):.1f} s)", 6000)
+            self.statusBar().showMessage(
+                f"Voix prête : {ev.get('display_name')} (chargée en {ev.get('load_s', 0):.1f} s)", 6000
+            )
         elif t == EventType.ENGINE_ERROR:
             self.statusBar().showMessage(f"Erreur moteur : {ev.get('message')}", 10000)
         elif t == EventType.DEVICE_LOST:
-            self.fallback_banner.show_message(f"Périphérique {'d entrée' if ev.get('kind') == 'input' else 'de sortie'} perdu : "
-                                              f"{ev.get('message')} — reconnexion en cours…", "warn")
+            self.fallback_banner.show_message(
+                f"Périphérique {'d entrée' if ev.get('kind') == 'input' else 'de sortie'} perdu : "
+                f"{ev.get('message')} — reconnexion en cours…",
+                "warn",
+            )
         elif t == EventType.DEVICE_RECOVERED:
             self.fallback_banner.hide()
         try:

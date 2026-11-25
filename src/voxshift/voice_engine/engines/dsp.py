@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import collections
 import math
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 
@@ -32,7 +32,7 @@ class DSPEngine(VoiceEngine):
     display_name = "DSP (non-IA)"
     is_ai = False
 
-    DEFAULTS: dict[str, Any] = {
+    DEFAULTS: ClassVar[dict[str, Any]] = {
         "pitch_mode": "relative",
         "semitones": 0.0,
         "target_f0_hz": 200.0,
@@ -43,7 +43,9 @@ class DSPEngine(VoiceEngine):
         "mix": 1.0,
     }
 
-    def __init__(self, settings: StreamSettings, n_fft: int = 2048, hop: int = 256, lifter: int = 40, robot_hop: int = 400):
+    def __init__(
+        self, settings: StreamSettings, n_fft: int = 2048, hop: int = 256, lifter: int = 40, robot_hop: int = 400
+    ):
         super().__init__(settings)
         self.n_fft, self.hop, self.lifter, self.robot_hop = n_fft, hop, lifter, robot_hop
         self.params: dict[str, Any] = dict(self.DEFAULTS)
@@ -129,7 +131,7 @@ class DSPEngine(VoiceEngine):
     def _frame(self, frame: np.ndarray, alpha: float, beta: float, robot: bool, hop: int) -> np.ndarray:
         """Vocodeur de phase : étire la trame d'un facteur α (sortie : hop·α échantillons)."""
         n_fft = self.n_fft
-        hop_s = max(1, int(round(alpha * hop)))
+        hop_s = max(1, round(alpha * hop))
         spec = np.fft.rfft(frame * self.window)
         mag = np.abs(spec)
         phase = np.angle(spec)
@@ -154,7 +156,7 @@ class DSPEngine(VoiceEngine):
             self.syn_phase = np.mod(self.syn_phase + inst * hop_s, TWO_PI)
             y_spec = new_mag * np.exp(1j * self.syn_phase)
         self.prev_phase = phase
-        y = np.fft.irfft(y_spec, n_fft) * self.window / (np.sum(self.window ** 2) / hop_s)
+        y = np.fft.irfft(y_spec, n_fft) * self.window / (np.sum(self.window**2) / hop_s)
         self.ola += y
         out = self.ola[:hop_s].copy()
         self.ola = np.concatenate([self.ola[hop_s:], np.zeros(hop_s)])

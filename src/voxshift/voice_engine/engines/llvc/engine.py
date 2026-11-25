@@ -15,7 +15,7 @@ import json
 import logging
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 import torch
@@ -37,7 +37,7 @@ def load_llvc(checkpoint: Path, sha256: str | None = None):
     net = Net(**cfg["model_params"])
     ckpt = safe_torch_load(checkpoint, expected_sha256=sha256)
     state = ckpt["model"] if isinstance(ckpt, dict) and "model" in ckpt else ckpt
-    missing, unexpected = net.load_state_dict(state, strict=False)
+    missing, _unexpected = net.load_state_dict(state, strict=False)
     missing = [k for k in missing if not k.endswith("pos_enc.pe")]
     if missing:
         raise ModelError(f"Poids LLVC incompatibles : {missing[:5]}")
@@ -48,14 +48,17 @@ class LLVCEngine(VoiceEngine):
     name = "llvc"
     display_name = "LLVC (IA temps réel)"
     is_ai = True
-    DEFAULTS: dict[str, Any] = {"chunk_factor": 3, "gain_db": 0.0, "loudness_match": 0.8}
+    DEFAULTS: ClassVar[dict[str, Any]] = {"chunk_factor": 3, "gain_db": 0.0, "loudness_match": 0.8}
 
     def __init__(self, settings: StreamSettings, checkpoint: Path, sha256: str | None = None, torch_threads: int = 0):
         super().__init__(settings)
         if settings.sample_rate % 16000:
             raise ValueError("LLVC : fréquence du flux multiple de 16 kHz requise")
         if not Path(checkpoint).is_file():
-            raise EngineUnavailableError("Modèle LLVC absent.", hint="Téléchargez les modèles (écran Diagnostic ou voxshift-cli models download llvc).")
+            raise EngineUnavailableError(
+                "Modèle LLVC absent.",
+                hint="Téléchargez les modèles (écran Diagnostic ou voxshift-cli models download llvc).",
+            )
         if torch_threads > 0:
             torch.set_num_threads(torch_threads)
         self.net, self.model_sr = load_llvc(Path(checkpoint), sha256)
@@ -86,7 +89,9 @@ class LLVCEngine(VoiceEngine):
         self.up = StreamResampler(self.ratio, "up")
         with torch.inference_mode():
             self.enc_buf, self.dec_buf, self.out_buf = self.net.init_buffers(1, torch.device("cpu"))
-            self.conv_ctx = self.net.convnet_pre.init_ctx_buf(1, torch.device("cpu")) if hasattr(self.net, "convnet_pre") else None
+            self.conv_ctx = (
+                self.net.convnet_pre.init_ctx_buf(1, torch.device("cpu")) if hasattr(self.net, "convnet_pre") else None
+            )
         self.front = np.zeros(2 * self.L, dtype=np.float32)
         self.fifo_in = np.zeros(0, dtype=np.float32)
         # Pré-remplissage : couvre l'écart entre taille de bloc et taille de tranche
@@ -113,7 +118,8 @@ class LLVCEngine(VoiceEngine):
             chunk = torch.from_numpy(np.concatenate([self.front, cur]))[None, None]
             self.front = cur[-2 * self.L :].copy()
             y, self.enc_buf, self.dec_buf, self.out_buf, self.conv_ctx = self.net(
-                chunk, self.enc_buf, self.dec_buf, self.out_buf, self.conv_ctx, pad=(not self.net.lookahead))
+                chunk, self.enc_buf, self.dec_buf, self.out_buf, self.conv_ctx, pad=(not self.net.lookahead)
+            )
             outs.append(y.squeeze().numpy().astype(np.float32))
         if outs:
             self.last_chunk_ms = (time.perf_counter() - t0) * 1000 / len(outs)
@@ -140,5 +146,7 @@ class LLVCEngine(VoiceEngine):
 
     def describe(self) -> dict[str, Any]:
         d = super().describe()
-        d.update(model_sr=self.model_sr, chunk_ms=1000 * self.chunk_len / self.model_sr, target="LibriSpeech 8312 (féminin)")
+        d.update(
+            model_sr=self.model_sr, chunk_ms=1000 * self.chunk_len / self.model_sr, target="LibriSpeech 8312 (féminin)"
+        )
         return d

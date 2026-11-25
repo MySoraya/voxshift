@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import shutil
@@ -69,13 +70,13 @@ def detect_hardware() -> InferenceHardware:
     except Exception:
         pass
     if shutil.which("nvidia-smi"):
-        try:
+        with contextlib.suppress(Exception):
             hw.nvidia_smi = subprocess.run(
                 ["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
-                capture_output=True, text=True, timeout=5,
+                capture_output=True,
+                text=True,
+                timeout=5,
             ).stdout.strip()
-        except Exception:
-            pass
     return hw
 
 
@@ -94,9 +95,7 @@ def configure_torch(threads: int = 0) -> int:
     hw = detect_hardware()
     n = threads if threads > 0 else recommended_torch_threads(hw)
     torch.set_num_threads(n)
-    try:
+    with contextlib.suppress(RuntimeError):  # déjà fixé par un appel précédent
         torch.set_num_interop_threads(1)
-    except RuntimeError:
-        pass  # déjà fixé
     log.info("PyTorch : %d threads de calcul (%s)", n, hw.summary())
     return n

@@ -75,7 +75,7 @@ class Paths:
     def plugins_dir(self) -> Path:
         return self.root / "plugins"
 
-    def ensure(self) -> "Paths":
+    def ensure(self) -> Paths:
         for d in (self.models_dir, self.user_voices_dir, self.logs_dir, self.run_dir):
             d.mkdir(parents=True, exist_ok=True)
         return self

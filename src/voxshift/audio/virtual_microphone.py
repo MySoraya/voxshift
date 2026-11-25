@@ -20,6 +20,7 @@ pour pouvoir tout restaurer, y compris après un plantage.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import threading
@@ -140,7 +141,9 @@ class VirtualMicrophone:
                     self.pactl.unload_module(int(m["index"]))
                 prev_src = self._safe(self.pactl.default_source)
                 prev_sink = self._safe(self.pactl.default_sink)
-                st = VirtualMicState(previous_default_source=prev_src, previous_default_sink=prev_sink, created_at=time.time())
+                st = VirtualMicState(
+                    previous_default_source=prev_src, previous_default_sink=prev_sink, created_at=time.time()
+                )
                 ch_map = "mono" if self.channels == 1 else "front-left,front-right"
                 try:
                     st.sink_module = self.pactl.load_module(
@@ -153,7 +156,7 @@ class VirtualMicrophone:
                         # premier espace et les morceaux deviennent des arguments parasites (vérifié sur
                         # pipewire-pulse 1.0.5 : « pactl list » échoue alors en « Protocol error »).
                         "sink_properties=\"device.description='VoxShift-Interne (ne pas sélectionner)' "
-                        "device.icon_name=audio-card node.virtual=true\"",
+                        'device.icon_name=audio-card node.virtual=true"',
                     )
                     self._save_state(st)
                     st.source_module = self.pactl.load_module(
@@ -163,13 +166,15 @@ class VirtualMicrophone:
                         f"channels={self.channels}",
                         f"channel_map={ch_map}",
                         f"source_properties=\"device.description='{_clean(self.description)}' "
-                        "device.icon_name=audio-input-microphone device.form_factor=microphone\"",
+                        'device.icon_name=audio-input-microphone device.form_factor=microphone"',
                     )
                     self._save_state(st)
                 except AudioBackendError as exc:
                     self._unload(st)
-                    raise VirtualMicrophoneError(f"Création du micro virtuel impossible : {exc.message}",
-                                                 hint="Consultez l'écran Diagnostic (état de PipeWire).") from exc
+                    raise VirtualMicrophoneError(
+                        f"Création du micro virtuel impossible : {exc.message}",
+                        hint="Consultez l'écran Diagnostic (état de PipeWire).",
+                    ) from exc
                 # WirePlumber peut basculer automatiquement le défaut sur le
                 # nouveau périphérique : on rétablit celui de l'utilisateur.
                 self._restore_defaults_if_hijacked(st)
@@ -189,7 +194,10 @@ class VirtualMicrophone:
         try:
             if st.previous_default_sink and self.pactl.default_sink() == self.sink_name:
                 self.pactl.set_default_sink(st.previous_default_sink)
-            if st.previous_default_source and self.pactl.default_source() in (self.source_name, f"{self.sink_name}.monitor"):
+            if st.previous_default_source and self.pactl.default_source() in (
+                self.source_name,
+                f"{self.sink_name}.monitor",
+            ):
                 self.pactl.set_default_source(st.previous_default_source)
         except AudioBackendError:
             log.warning("Impossible de vérifier les périphériques par défaut")
@@ -220,10 +228,8 @@ class VirtualMicrophone:
                 self._restore_previous_defaults(st)
             except AudioBackendError as exc:
                 log.warning("Restauration des périphériques par défaut impossible : %s", exc.message)
-            try:
+            with contextlib.suppress(FileNotFoundError):
                 self.state_file.unlink()
-            except FileNotFoundError:
-                pass
             log.info("Micro virtuel supprimé, configuration audio restaurée")
 
     def _unload(self, st: VirtualMicState) -> None:
@@ -301,7 +307,7 @@ class VirtualMicrophone:
         spec = np.abs(np.fft.rfft(rec_sig * np.hanning(len(rec_sig))))
         peak_hz = np.argmax(spec) * sr / len(rec_sig)
         ok = abs(peak_hz - freq) < 15
-        return ok, f"signal reçu, fréquence dominante {peak_hz:.0f} Hz, niveau {20*np.log10(level):.1f} dBFS"
+        return ok, f"signal reçu, fréquence dominante {peak_hz:.0f} Hz, niveau {20 * np.log10(level):.1f} dBFS"
 
     @staticmethod
     def _safe(fn):

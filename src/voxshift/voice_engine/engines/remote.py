@@ -8,6 +8,7 @@ Garde-fous de confidentialité :
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import socket
 import ssl
@@ -43,7 +44,9 @@ class RemoteEngine(VoiceEngine):
     def _connect(self) -> None:
         c = self.cfg
         if not c.token:
-            raise RemoteEngineError("Jeton du serveur distant non configuré.", hint="Paramètres > Moteur > Serveur distant.")
+            raise RemoteEngineError(
+                "Jeton du serveur distant non configuré.", hint="Paramètres > Moteur > Serveur distant."
+            )
         try:
             raw = socket.create_connection((c.host, int(c.port)), timeout=c.timeout_ms / 1000)
         except OSError as exc:
@@ -55,11 +58,20 @@ class RemoteEngine(VoiceEngine):
         else:
             sock = raw
         sock.settimeout(c.timeout_ms / 1000)
-        sock.sendall(P.pack_json(P.HELLO, {
-            "token": c.token, "version": __version__, "sample_rate": self.settings.sample_rate,
-            "block_ms": self.settings.block_ms, "crossfade_ms": self.settings.crossfade_ms,
-            "extra_context_ms": self.settings.extra_context_ms, **self.payload,
-        }))
+        sock.sendall(
+            P.pack_json(
+                P.HELLO,
+                {
+                    "token": c.token,
+                    "version": __version__,
+                    "sample_rate": self.settings.sample_rate,
+                    "block_ms": self.settings.block_ms,
+                    "crossfade_ms": self.settings.crossfade_ms,
+                    "extra_context_ms": self.settings.extra_context_ms,
+                    **self.payload,
+                },
+            )
+        )
         t, data = P.recv_msg(sock)
         if t == P.ERROR:
             sock.close()
@@ -112,10 +124,8 @@ class RemoteEngine(VoiceEngine):
 
     def close(self) -> None:
         if self.sock is not None:
-            try:
+            with contextlib.suppress(OSError):
                 self.sock.sendall(P.pack(P.BYE, b""))
-            except OSError:
-                pass
             try:
                 self.sock.close()
             finally:

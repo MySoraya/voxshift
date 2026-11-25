@@ -100,5 +100,12 @@ def load_synthesizer(path: Path, sha256: str | None = None) -> LoadedSynthesizer
     net_g = net_g.float().eval()
     net_g.remove_weight_norm()
     tgt_sr = int(config[-1])
-    log.info("Synthétiseur RVC chargé : %s (%s, %d Hz, f0=%s, %d locuteur(s))", Path(path).name, version, tgt_sr, if_f0, n_spk)
+    log.info(
+        "Synthétiseur RVC chargé : %s (%s, %d Hz, f0=%s, %d locuteur(s))",
+        Path(path).name,
+        version,
+        tgt_sr,
+        if_f0,
+        n_spk,
+    )
     return LoadedSynthesizer(net_g, tgt_sr, version, if_f0, n_spk, source)

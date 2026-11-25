@@ -6,8 +6,22 @@ import datetime as dt
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QFrame,
-                               QHBoxLayout, QLineEdit, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QVBoxLayout)
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QFormLayout,
+    QFrame,
+    QHBoxLayout,
+    QLineEdit,
+    QMessageBox,
+    QPlainTextEdit,
+    QProgressBar,
+    QPushButton,
+    QVBoxLayout,
+)
 
 from voxshift.services.voice_service import CONSENT_TEXT, Consent
 from voxshift.ui.common import Recorder, error_text, muted, run_async
@@ -52,15 +66,21 @@ class AudioSourcePicker(QFrame):
             return
         self.b_rec.setEnabled(False)
         self.b_stop.setEnabled(True)
-        self.label.setText("Enregistrement en cours… parlez normalement, sans musique ni bruit. « Arrêter » pour finir.")
+        self.label.setText(
+            "Enregistrement en cours… parlez normalement, sans musique ni bruit. « Arrêter » pour finir."
+        )
 
         def done(audio):
             def ui():
                 self.b_rec.setEnabled(True)
                 self.b_stop.setEnabled(False)
                 self.audio = audio if audio.size else None
-                self.label.setText(f"Enregistré : {len(audio)/48000:.1f} s (en mémoire uniquement)."
-                                   if audio.size else "Échec de l'enregistrement.")
+                self.label.setText(
+                    f"Enregistré : {len(audio) / 48000:.1f} s (en mémoire uniquement)."
+                    if audio.size
+                    else "Échec de l'enregistrement."
+                )
+
             self.relay.fire.emit(ui)
 
         self.recorder.record(dev.name, float(self.seconds), done)
@@ -72,7 +92,7 @@ class AudioSourcePicker(QFrame):
         if path:
             try:
                 self.audio, _ = read_wav(Path(path), 48000)
-                self.label.setText(f"{Path(path).name} : {len(self.audio)/48000:.1f} s")
+                self.label.setText(f"{Path(path).name} : {len(self.audio) / 48000:.1f} s")
             except Exception as exc:
                 QMessageBox.warning(self, "Fichier", error_text(exc))
 
@@ -84,8 +104,12 @@ class CloneDialog(QDialog):
         self.setWindowTitle("Cloner une voix (sans entraînement)")
         self.setMinimumWidth(620)
         form = QFormLayout(self)
-        form.addRow(muted("La personne parle 20 à 60 secondes (30 s conseillées), d'une voix naturelle, dans une pièce calme. "
-                          "Seule son empreinte vocale (256 nombres) est conservée : l'enregistrement n'est jamais écrit sur disque."))
+        form.addRow(
+            muted(
+                "La personne parle 20 à 60 secondes (30 s conseillées), d'une voix naturelle, dans une pièce calme. "
+                "Seule son empreinte vocale (256 nombres) est conservée : l'enregistrement n'est jamais écrit sur disque."
+            )
+        )
         self.name = QLineEdit()
         self.identity = QComboBox()
         self.identity.addItem("Une autre personne (son consentement est obligatoire)", "real-person")
@@ -119,7 +143,8 @@ class CloneDialog(QDialog):
         cf.addRow(self.agree)
         form.addRow(self.consent_box)
         self.identity.currentIndexChanged.connect(
-            lambda: self.consent_box.setVisible(self.identity.currentData() == "real-person"))
+            lambda: self.consent_box.setVisible(self.identity.currentData() == "real-person")
+        )
         self.status = muted("")
         form.addRow(self.status)
         self.bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -129,7 +154,9 @@ class CloneDialog(QDialog):
         form.addRow(self.bb)
 
     def _pick_evidence(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Justificatif", str(Path.home()), "Fichiers (*.pdf *.png *.jpg *.jpeg *.txt)")
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Justificatif", str(Path.home()), "Fichiers (*.pdf *.png *.jpg *.jpeg *.txt)"
+        )
         if path:
             self.evidence.setText(path)
 
@@ -143,8 +170,13 @@ class CloneDialog(QDialog):
             if not self.agree.isChecked():
                 QMessageBox.warning(self, "Consentement", "La déclaration de consentement doit être cochée.")
                 return
-            consent = Consent(self.subject.text().strip(), self.date.text().strip(), self.scope.text().strip(),
-                              self.declared.text().strip(), evidence_file=self.evidence.text().strip() or None)
+            consent = Consent(
+                self.subject.text().strip(),
+                self.date.text().strip(),
+                self.scope.text().strip(),
+                self.declared.text().strip(),
+                evidence_file=self.evidence.text().strip() or None,
+            )
         name, audio = self.name.text().strip(), self.source.audio
         self.bb.setEnabled(False)
         self.status.setText("Calcul de l'empreinte vocale…")
@@ -155,8 +187,9 @@ class CloneDialog(QDialog):
 
         def done(prof):
             self.source.audio = None
-            QMessageBox.information(self, "Clonage",
-                                    f"Voix « {prof.name} » créée. Utilisez « Convertir un enregistrement… » sur sa carte.")
+            QMessageBox.information(
+                self, "Clonage", f"Voix « {prof.name} » créée. Utilisez « Convertir un enregistrement… » sur sa carte."
+            )
             self.accept()
 
         def fail(exc):
@@ -175,8 +208,12 @@ class ConvertDialog(QDialog):
         self.setWindowTitle(f"Convertir dans la voix « {prof.name} »")
         self.setMinimumWidth(580)
         lay = QVBoxLayout(self)
-        lay.addWidget(muted("Enregistrez votre message (ou choisissez un fichier) : il est redit avec le timbre de cette voix, "
-                            "en gardant vos mots, votre rythme et votre intonation. Calcul ≈ 0,7 s par seconde d'audio."))
+        lay.addWidget(
+            muted(
+                "Enregistrez votre message (ou choisissez un fichier) : il est redit avec le timbre de cette voix, "
+                "en gardant vos mots, votre rythme et votre intonation. Calcul ≈ 0,7 s par seconde d'audio."
+            )
+        )
         self.source = AudioSourcePicker(app, 120)
         lay.addWidget(self.source)
         row = QHBoxLayout()
@@ -231,8 +268,12 @@ class ConvertDialog(QDialog):
     def _save(self) -> None:
         from voxshift.audio.audio_io import export_audio
 
-        path, _ = QFileDialog.getSaveFileName(self, "Enregistrer", str(Path.home() / f"message-{self.prof.id}.ogg"),
-                                              "Opus pour WhatsApp (*.ogg);;WAV (*.wav);;MP3 (*.mp3)")
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Enregistrer",
+            str(Path.home() / f"message-{self.prof.id}.ogg"),
+            "Opus pour WhatsApp (*.ogg);;WAV (*.wav);;MP3 (*.mp3)",
+        )
         if path:
             try:
                 export_audio(Path(path), self.result, 48000)

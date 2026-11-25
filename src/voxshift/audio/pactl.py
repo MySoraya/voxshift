@@ -11,9 +11,9 @@ perdues : on analyse donc la sortie texte, plus robuste.
 
 from __future__ import annotations
 
-import re
 import logging
 import os
+import re
 import shutil
 import subprocess
 from typing import Any
@@ -40,13 +40,22 @@ class Pactl:
 
     def run(self, *args: str, check: bool = True) -> str:
         if not self.binary:
-            raise AudioBackendError("pactl est introuvable.", hint="Installez pulseaudio-utils : sudo apt install pulseaudio-utils")
+            raise AudioBackendError(
+                "pactl est introuvable.", hint="Installez pulseaudio-utils : sudo apt install pulseaudio-utils"
+            )
         try:
-            proc = subprocess.run([self.binary, *args], capture_output=True, text=True, timeout=self.timeout, env=self._env())
+            proc = subprocess.run(
+                [self.binary, *args], capture_output=True, text=True, timeout=self.timeout, env=self._env()
+            )
         except subprocess.TimeoutExpired as exc:
-            raise AudioBackendError(f"pactl {' '.join(args)} ne répond pas", hint="Le serveur audio est peut-être bloqué : systemctl --user restart pipewire pipewire-pulse") from exc
+            raise AudioBackendError(
+                f"pactl {' '.join(args)} ne répond pas",
+                hint="Le serveur audio est peut-être bloqué : systemctl --user restart pipewire pipewire-pulse",
+            ) from exc
         if check and proc.returncode != 0:
-            raise AudioBackendError(f"pactl {' '.join(args[:2])} a échoué : {proc.stderr.strip() or proc.stdout.strip()}")
+            raise AudioBackendError(
+                f"pactl {' '.join(args[:2])} a échoué : {proc.stderr.strip() or proc.stdout.strip()}"
+            )
         return proc.stdout
 
     # ------------------------------------------------------------ inventaire
@@ -108,8 +117,14 @@ class Pactl:
     def subscribe(self) -> subprocess.Popen:
         if not self.binary:
             raise AudioBackendError("pactl est introuvable.")
-        return subprocess.Popen([self.binary, "subscribe"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-                                env=self._env(), bufsize=1)
+        return subprocess.Popen(
+            [self.binary, "subscribe"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            env=self._env(),
+            bufsize=1,
+        )
 
 
 _HEADER = re.compile(r"^(\w[\w ]*) #(\d+)\s*$")
