@@ -17,7 +17,7 @@ def main(argv: list[str] | None = None) -> int:
     log = logging.getLogger("voxshift")
 
     # Wayland natif si disponible, sinon X11 (XWayland).
-    if "QT_QPA_PLATFORM" not in os.environ and os.environ.get("WAYLAND_DISPLAY"):
+    if sys.platform.startswith("linux") and "QT_QPA_PLATFORM" not in os.environ and os.environ.get("WAYLAND_DISPLAY"):
         os.environ["QT_QPA_PLATFORM"] = "wayland;xcb"
 
     from PySide6.QtCore import QTimer
@@ -50,8 +50,9 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGINT, _quit)
     # Raccourcis clavier (voxshift-cli control …) : SIGUSR1 = voix originale ↔ transformée,
     # SIGUSR2 = démarrer/arrêter le Mode appel. Exécutés dans la boucle Qt.
-    signal.signal(signal.SIGUSR1, lambda *_: QTimer.singleShot(0, win.remote_toggle_bypass))
-    signal.signal(signal.SIGUSR2, lambda *_: QTimer.singleShot(0, win.remote_toggle_call))
+    if hasattr(signal, "SIGUSR1"):  # absent sous Windows
+        signal.signal(signal.SIGUSR1, lambda *_: QTimer.singleShot(0, win.remote_toggle_bypass))
+        signal.signal(signal.SIGUSR2, lambda *_: QTimer.singleShot(0, win.remote_toggle_call))
     tick = QTimer()
     tick.timeout.connect(lambda: None)
     tick.start(250)

@@ -29,4 +29,8 @@ HEADER
 cat "$TMP/payload.tar.gz" >> "$OUT"
 chmod +x "$OUT"
 sha256sum "$OUT" | tee "$OUT.sha256"
+# Archive Windows (même code ; installation par scripts\install.ps1)
+ZIP="dist/VoxShift-$VER-windows.zip"
+git archive --format=zip --prefix=VoxShift/ HEAD > "$ZIP"
+sha256sum "$ZIP" | tee "$ZIP.sha256"
 ls -la "$OUT"

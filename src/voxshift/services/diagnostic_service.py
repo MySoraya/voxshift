@@ -145,6 +145,19 @@ class DiagnosticService:
         from voxshift.audio import pulse_simple
 
         ds = self.app.devices
+        if getattr(ds, "windows", False):
+            try:
+                import sounddevice as sd
+
+                rep.add("sounddevice / PortAudio", "ok", sd.get_portaudio_version()[1])
+            except Exception as exc:
+                rep.add("sounddevice / PortAudio", "error", str(exc), "Relancez scripts\\install.ps1")
+            st = ds.vmic_status()
+            rep.add("Câble virtuel VB-CABLE", "ok" if st and st.exists else "error",
+                    st.detail if st and st.exists else "non installé", "Installez VB-CABLE : https://vb-audio.com/Cable/")
+            ins = ds.inputs()
+            rep.add("Microphones", "ok" if ins else "error", ", ".join(d.description for d in ins) or "aucun")
+            return
         for tool in ("pactl", "pw-cli", "wpctl"):
             rep.add(f"Outil {tool}", "ok" if shutil.which(tool) else ("error" if tool == "pactl" else "info"),
                     shutil.which(tool) or "absent", "sudo apt install pulseaudio-utils" if tool == "pactl" else "")

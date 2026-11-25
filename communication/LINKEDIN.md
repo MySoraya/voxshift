@@ -1,6 +1,6 @@
 # Kit LinkedIn — VoxShift
 
-Fichiers : `banniere_linkedin.png` (1200×627, format recommandé), `capture_tableau_de_bord.png`,
+Fichiers : `banniere_linkedin.png` et `technologies_linkedin.png` (1200×627, à publier ensemble), `capture_tableau_de_bord.png`,
 `capture_bibliotheque_vocale.png`, `capture_studio.png` (captures réelles de l'application).
 
 ## Post (à copier)
@@ -17,15 +17,27 @@ Ce que je voulais prouver : on peut faire de l'IA vocale en temps réel avec le 
 🔹 Réduction de bruit intégrée
 🔹 Clonage de voix uniquement avec le consentement écrit de la personne, imposé par l'application
 
-Sous le capot : Python, PyTorch, PipeWire et des modèles open source (LLVC, RVC, OpenVoice) que j'ai adaptés pour tourner sans GPU, avec 58 tests automatisés.
+🧠 Les modèles open source qui rendent ça possible (merci à leurs auteurs !) :
+• LLVC (Koe AI) : conversion de voix en temps réel sur processeur
+• RVC v2 : conversion haute fidélité
+• HuBERT et RMVPE : compréhension de la parole et de l'intonation
+• OpenVoice V2 (MyShell) : clonage de timbre à partir de 30 secondes de voix
+• Applio : entraînement de nouvelles voix sur GPU
+Tous sous licence MIT.
+
+⚙️ Ma stack : Python, PyTorch, PySide6 (Qt), PipeWire, NumPy/SciPy, ONNX Runtime, pytest.
+Mon travail : faire tourner ces modèles ensemble en temps réel sur un portable sans GPU, créer le micro virtuel automatiquement, ajouter la réduction de bruit, le chargement sécurisé des modèles et le consentement obligatoire pour le clonage, le tout vérifié par 62 tests automatisés.
+
+Disponible sous Linux, version Windows en préparation.
 
 Ce projet m'a appris énormément : traitement du signal, IA, audio sous Linux… et surtout l'importance de mesurer plutôt que de promettre.
 
 👉 Je cherche des testeurs sous Linux et des retours de développeurs. Lien en commentaire.
 
-#Niger #IntelligenceArtificielle #Linux #OpenSource #TechAfrique #Python #Innovation
+#Niger #IntelligenceArtificielle #OpenSource #PyTorch #Python #Linux #TechAfrique #MachineLearning
 
 ## Avant de publier
+0. **Windows** : n'écrire « disponible sous Windows » qu'après un essai réel sur un PC Windows (voir docs/WINDOWS.md).
 1. **Mettre le code en ligne** (GitHub) avec une licence, sinon ne pas écrire « open source ». Joindre à la
    *release* le fichier `dist/VoxShift-0.2.0-installer.run` et son `.sha256`. Mettre le lien en premier commentaire.
 2. **Vidéo de 30 à 45 s** (les vidéos touchent plus de monde) — enregistrement d'écran GNOME : Ctrl+Alt+Maj+R.

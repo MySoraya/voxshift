@@ -397,6 +397,9 @@ def cmd_clone(args) -> int:
 
 def cmd_control(args) -> int:
     """Pilote l'interface en cours (pour un raccourci clavier GNOME)."""
+    if not hasattr(signal, "SIGUSR1"):
+        print("Commande indisponible sous Windows : utilisez l'icône VoxShift de la barre des tâches.")
+        return 1
     pid_file = get_paths().run_dir / "voxshift.pid"
     try:
         pid = int(pid_file.read_text().strip())

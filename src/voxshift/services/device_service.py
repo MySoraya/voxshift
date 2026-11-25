@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 from typing import Callable
 
 from voxshift.app.config import VoxShiftConfig
@@ -16,15 +17,27 @@ from voxshift.core.paths import Paths
 
 log = logging.getLogger(__name__)
 
+IS_WINDOWS = sys.platform == "win32"
+
 
 class DeviceService:
     def __init__(self, paths: Paths, bus: EventBus, config_provider: Callable[[], VoxShiftConfig], pactl: Pactl | None = None):
         self.bus = bus
         self.config_provider = config_provider
-        self.pactl = pactl or Pactl()
-        self.devices = DeviceManager(self.pactl)
         cfg = config_provider()
         vm = cfg.virtual_mic
+        self.windows = IS_WINDOWS and pactl is None
+        if self.windows:
+            from voxshift.audio.windows_backend import PollingDeviceWatcher, WindowsDeviceManager, WindowsVirtualCable
+
+            self.pactl = None
+            self.devices = WindowsDeviceManager()
+            self.vmic = WindowsVirtualCable(self.devices, vm.description)
+            self.watcher = PollingDeviceWatcher(self.devices, self._on_devices_changed)
+            self._known: set[str] = set()
+            return
+        self.pactl = pactl or Pactl()
+        self.devices = DeviceManager(self.pactl)
         self.vmic = VirtualMicrophone(
             paths.run_dir / "vmic_state.json", self.pactl, vm.sink_name, vm.source_name, vm.description,
             cfg.audio.sample_rate, vm.channels,
@@ -53,6 +66,9 @@ class DeviceService:
 
     # ----------------------------------------------------------- surveillance
     def start_watching(self) -> None:
+        if self.windows:
+            self.watcher.start()
+            return
         try:
             self._known = {d.name for d in self.devices.inputs(True, True)} | {d.name for d in self.devices.outputs(True)}
         except AudioBackendError:
@@ -105,6 +121,8 @@ class DeviceService:
         défaut, le gestionnaire de session déplace aussi la capture de VoxShift vers lui — VoxShift
         s'écouterait alors lui-même (boucle, plus aucune voix). Renvoie True si une correction a eu lieu.
         """
+        if self.windows:
+            return False
         try:
             target = self.current_input()
             sources = {int(s["index"]): s.get("name", "") for s in self.pactl.sources()}
@@ -123,6 +141,16 @@ class DeviceService:
             log.debug("Vérification du routage impossible : %s", exc)
             return False
 
+    def _win_capture(self, name, sr, frag):
+        from voxshift.audio.windows_backend import SoundDeviceCapture
+
+        return SoundDeviceCapture(self.devices.index_of(name, "input"), sr, 1, frag)
+
+    def _win_playback(self, index, sr, buffer_ms):
+        from voxshift.audio.windows_backend import SoundDevicePlayback
+
+        return SoundDevicePlayback(index, sr, 1, buffer_ms)
+
     # ------------------------------------------------------- fabriques de flux
     def capture_factory(self, device_name: str | None = None):
         cfg = self.config_provider()
@@ -133,8 +161,10 @@ class DeviceService:
             # Résolution à chaque (re)connexion : si le micro choisi a disparu,
             # on bascule sur le micro par défaut (jamais sur le micro VoxShift).
             name = device_name or self.devices.resolve_input(self.config_provider().audio.input_device).name
-            if name.startswith("voxshift_"):
+            if name.startswith("voxshift_") or (self.windows and "CABLE" in name.upper()):
                 raise AudioBackendError("Le micro VoxShift ne peut pas être sa propre source (boucle).")
+            if self.windows:
+                return self._win_capture(name, sr, frag)
             return PulseCapture(name, sr, 1, frag, stream_name=self.CAPTURE_STREAM_NAME)
 
         return factory
@@ -145,6 +175,8 @@ class DeviceService:
         name = cfg.virtual_mic.sink_name
 
         def factory():
+            if self.windows:
+                return self._win_playback(self.vmic.playback_device().index, sr, 30)
             return PulsePlayback(name, sr, cfg.virtual_mic.channels if cfg.virtual_mic.channels == 1 else 1, 30,
                                  stream_name="VoxShift — voix transformée")
 
@@ -156,6 +188,8 @@ class DeviceService:
 
         def factory():
             name = device_name or self.devices.resolve_output(self.config_provider().audio.monitor_device).name
+            if self.windows:
+                return self._win_playback(self.devices.index_of(name, "output"), sr, 60)
             return PulsePlayback(name, sr, 1, 60, stream_name="VoxShift — écoute de contrôle")
 
         return factory
