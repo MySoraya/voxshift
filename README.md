@@ -4,6 +4,14 @@ Transformation vocale en temps réel pour Ubuntu (PipeWire/PulseAudio). VoxShift
 transforme la voix (IA ou DSP) et l'envoie dans un **micro virtuel « VoxShift Microphone »**,
 que vous sélectionnez dans Chrome pour WhatsApp Web (ou toute autre application).
 
+## Installation (un seul fichier)
+```bash
+chmod +x VoxShift-0.2.0-installer.run && ./VoxShift-0.2.0-installer.run   # installe dans ~/VoxShift, sans sudo
+```
+Le fichier (≈ 180 Ko) contient l'application ; PyTorch et les modèles IA (≈ 900 Mo) sont téléchargés pendant
+l'installation, avec reprise automatique et vérification SHA-256. Construire ce fichier : `./packaging/build_installer.sh`.
+Entraîner une voix sur GPU gratuit : `notebooks/VoxShift_entrainement_RVC_Kaggle.ipynb`.
+
 ## Démarrage rapide
 ```bash
 cd ~/Projects/voxshift
