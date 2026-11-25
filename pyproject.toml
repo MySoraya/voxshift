@@ -8,6 +8,7 @@ version = "0.2.0"
 description = "Transformation vocale en temps réel pour Linux (PipeWire/PulseAudio) avec micro virtuel"
 readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
 dependencies = [
   "numpy>=1.26",
   "scipy>=1.11",

@@ -1,8 +1,21 @@
 # VoxShift
 
-Transformation vocale en temps réel pour Ubuntu (PipeWire/PulseAudio). VoxShift capture votre micro,
-transforme la voix (IA ou DSP) et l'envoie dans un **micro virtuel « VoxShift Microphone »**,
-que vous sélectionnez dans Chrome pour WhatsApp Web (ou toute autre application).
+**Transformation de la voix par IA en temps réel, dans vos appels — sur un simple portable, sans carte graphique.**
+
+VoxShift capture votre micro, transforme la voix (IA ou traitement du signal) et la diffuse dans un micro virtuel
+« VoxShift Microphone » que WhatsApp Web, Google Meet ou Discord utilisent comme un micro ordinaire.
+Tout reste sur votre machine : pas de cloud, pas de compte, aucun enregistrement.
+
+![Tableau de bord de VoxShift](communication/capture_tableau_de_bord.png)
+
+| | |
+|---|---|
+| 🎙️ Micro virtuel automatique | créé, utilisé et supprimé par l'application (PipeWire) ; VB-CABLE sous Windows |
+| ⚡ IA temps réel sur CPU | LLVC : 38 ms de calcul pour 80 ms d'audio (Ryzen 5 7520U, mesuré) |
+| 📞 Mode appel | un clic : micro prêt pour Chrome, micro d'origine restauré à l'arrêt |
+| 🔇 Réduction de bruit | ≈ −10 dB de bruit de fond, voix préservée |
+| 🤝 Clonage avec consentement | fiche de consentement obligatoire, seule l'empreinte vocale est conservée |
+| 🔒 Modèles sécurisés | `weights_only` + SHA-256, fichiers piégés refusés |
 
 ## Installation sous Windows
 Voir [docs/WINDOWS.md](docs/WINDOWS.md) : archive `VoxShift-0.2.0-windows.zip`, pilote VB-CABLE, `scripts\install.ps1`
@@ -71,3 +84,15 @@ sert aux fichiers et messages, **pas aux appels en direct** (calcul 1 à 1,5× t
 # + 2 tests sur le vrai PipeWire (réussis le 2026-11-21) :
 VOXSHIFT_TEST_PIPEWIRE=1 .venv/bin/python -m pytest tests/integration/test_pipewire.py   # micro virtuel réel (temporaire)
 ```
+
+## Remerciements
+VoxShift s'appuie sur des projets open source sous licence MIT : [LLVC](https://github.com/KoeAI/LLVC) (Koe AI),
+[RVC](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI), RMVPE, HuBERT,
+[OpenVoice](https://github.com/myshell-ai/OpenVoice) (MyShell), [Applio](https://github.com/IAHispano/Applio) ;
+corpus VCTK et LibriSpeech (CC BY 4.0). Détails : [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md),
+[docs/MODELS_AND_LICENSES.md](docs/MODELS_AND_LICENSES.md).
+
+## Licence
+[MIT](LICENSE). Le code tiers inclus garde sa licence d'origine (MIT).
+
+Usage responsable : n'utilisez jamais une voix pour vous faire passer pour quelqu'un ni pour tromper un interlocuteur.
