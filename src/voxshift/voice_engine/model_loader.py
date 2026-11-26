@@ -60,7 +60,7 @@ def verify_file(path: Path, expected_sha256: str | None) -> None:
             )
 
 
-def safe_torch_load(path: Path, expected_sha256: str | None = None) -> Any:
+def safe_torch_load(path: Path, expected_sha256: str | None = None, extra_safe: list | None = None) -> Any:
     """Charge un fichier .pt/.pth/.bin en n'autorisant que des données (pas de code)."""
     import torch
 
@@ -70,7 +70,7 @@ def safe_torch_load(path: Path, expected_sha256: str | None = None) -> Any:
 
     # Liste blanche minimale : conteneurs de données sans comportement exécutable,
     # présents dans certains modèles RVC exportés. Rien d'autre n'est autorisé.
-    safe = [typing.OrderedDict, collections.OrderedDict]
+    safe = [typing.OrderedDict, collections.OrderedDict, *(extra_safe or [])]
     try:
         with torch.serialization.safe_globals(safe):
             return torch.load(str(path), map_location="cpu", weights_only=True)
@@ -83,3 +83,47 @@ def safe_torch_load(path: Path, expected_sha256: str | None = None) -> Any:
         if "weights_only" in str(exc) or "Unsupported global" in str(exc):
             raise ModelSecurityError(f"{Path(path).name} refusé : {exc}") from exc
         raise
+
+
+# Classes de données (aucun comportement exécutable) autorisées par le chargeur restreint.
+_RESTRICTED_BASE = {
+    ("collections", "OrderedDict"),
+    ("collections", "defaultdict"),
+    ("typing", "Any"),
+    ("builtins", "dict"),
+    ("builtins", "list"),
+    ("builtins", "int"),
+    ("builtins", "float"),
+    ("builtins", "tuple"),
+    ("builtins", "set"),
+    ("builtins", "bool"),
+    ("builtins", "str"),
+    ("torch._utils", "_rebuild_tensor_v2"),
+    ("torch._utils", "_rebuild_parameter"),
+    ("torch", "Size"),
+}
+
+
+def restricted_torch_load(path: Path, expected_sha256: str | None, allowed: set[tuple[str, str]]) -> Any:
+    """Chargement par liste blanche (modèle « restricted Unpickler » de la documentation Python).
+
+    Pour les fichiers que ``weights_only`` ne sait pas relire pour une raison technique (ex. ``defaultdict``),
+    alors qu'ils ne contiennent que des données : toute classe hors de ``allowed`` est refusée.
+    """
+    import types
+
+    import torch
+
+    verify_file(path, expected_sha256)
+    permitted = _RESTRICTED_BASE | set(allowed)
+
+    class _Unpickler(pickle.Unpickler):
+        def find_class(self, module: str, name: str):
+            # Anciens pickles (protocole 2) : noms de modules Python 2, convertis par pickle lui-même
+            canonical = {"__builtin__": "builtins"}.get(module, module)
+            if (canonical, {"long": "int"}.get(name, name)) in permitted:
+                return super().find_class(module, name)
+            raise ModelSecurityError(f"{Path(path).name} : objet non autorisé {module}.{name}")
+
+    module = types.SimpleNamespace(Unpickler=_Unpickler, load=pickle.load, __name__="voxshift_restricted_pickle")
+    return torch.load(str(path), map_location="cpu", weights_only=False, pickle_module=module)

@@ -198,8 +198,14 @@ class SettingsPage(QWidget):
         self.allow_remote.toggled.connect(self._confirm_remote)
         self.warn_active = QCheckBox("Afficher un avertissement lorsque la transformation est active")
         self.warn_active.setChecked(cfg.privacy.show_activation_warning)
+        self.watermark = QCheckBox("Tatouer les fichiers produits (AudioSeal) : preuve qu'un audio a été transformé")
+        self.watermark.setChecked(cfg.privacy.watermark_exports)
+        self.audit_on = QCheckBox("Tenir le registre d'audit (dates, voix, consentements ; aucune donnée audio)")
+        self.audit_on.setChecked(cfg.privacy.audit_log)
         f.addRow("", self.allow_remote)
         f.addRow("", self.warn_active)
+        f.addRow("", self.watermark)
+        f.addRow("", self.audit_on)
         f.addRow(
             muted(
                 "VoxShift n'enregistre jamais vos conversations, n'envoie aucune télémétrie et ne journalise "
@@ -304,6 +310,8 @@ class SettingsPage(QWidget):
                 "privacy",
                 allow_remote_audio=self.allow_remote.isChecked(),
                 show_activation_warning=self.warn_active.isChecked(),
+                watermark_exports=self.watermark.isChecked(),
+                audit_log=self.audit_on.isChecked(),
             )
             a.update_config("ui", theme=self.theme.currentData())
             a.converter.crossfade_ms = a.config.engine.crossfade_ms

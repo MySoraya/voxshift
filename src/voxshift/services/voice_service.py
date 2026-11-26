@@ -41,7 +41,7 @@ from voxshift.voice_engine.model_manager import ModelManager
 
 log = logging.getLogger(__name__)
 
-CATEGORIES = ["Féminin", "Masculin", "Grave", "Aigu", "Robotique", "Naturel personnalisé", "Original"]
+CATEGORIES = ["Féminin", "Masculin", "Grave", "Aigu", "Robotique", "Anonymisation", "Naturel personnalisé", "Original"]
 IDENTITIES = {"anonymous-corpus", "synthetic", "real-person", "self", "none"}
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9\-_]{1,62}$")
 
@@ -156,6 +156,7 @@ class VoiceService:
         self.models = models
         self.bus = bus
         self.config_provider = config_provider  # callable -> VoxShiftConfig
+        self.audit = None  # AuditLog facultatif (renseigné par l'application)
         self._lock = threading.RLock()
         self.profiles: dict[str, VoiceProfile] = {}
         self.errors: list[str] = []
@@ -213,7 +214,7 @@ class VoiceService:
             if prof.directory is None or not (prof.directory / str(prof.model)).is_file():
                 return False, "empreinte vocale absente"
             return True, ""
-        if prof.engine == "llvc":
+        if prof.engine in ("llvc", "anon-ia"):
             return (True, "") if self.models.is_installed("llvc") else (False, "modèle LLVC non téléchargé")
         if prof.engine != "rvc":
             return True, ""
@@ -320,7 +321,7 @@ class VoiceService:
         context: dict[str, Any] = {"torch_threads": cfg.engine.torch_threads}
         if engine == "rvc":
             context["rvc_paths"] = self.rvc_paths(prof)
-        elif engine == "llvc":
+        elif engine in ("llvc", "anon-ia"):
             rel = self.models.entries["llvc"].files[0].path
             context["llvc_checkpoint"] = self.models.file_path(rel)
             context["llvc_sha256"] = self.models.sha_for(rel)
@@ -400,6 +401,7 @@ class VoiceService:
             yaml.safe_dump(prof.to_yaml_dict(), allow_unicode=True, sort_keys=False), encoding="utf-8"
         )
         log.info("Voix importée : %s (%s, %d Hz)", vid, loaded.version, loaded.tgt_sr)
+        self._audit("voix_importee", vid, identity, consent)
         self.reload()
         return self.get(vid)
 
@@ -439,8 +441,26 @@ class VoiceService:
         self.reload()
         return self.get(vid)
 
+    def _audit(self, event: str, voice_id: str, identity: str, consent) -> None:
+        if self.audit is not None and self.config_provider().privacy.audit_log:
+            c = consent
+            self.audit.record(
+                event,
+                voix=voice_id,
+                identite=identity,
+                consentement={
+                    "personne": c.subject_name,
+                    "date": c.granted_on,
+                    "usage": c.scope,
+                    "declare_par": c.declared_by,
+                }
+                if c
+                else None,
+            )
+
     def delete_user_voice(self, profile_id: str) -> None:
         prof = self.get(profile_id)
+        self._audit("voix_supprimee", profile_id, prof.identity, None)
         if prof.builtin or prof.directory is None:
             raise VoxShiftError("Les voix intégrées ne peuvent pas être supprimées")
         shutil.rmtree(prof.directory)
@@ -533,6 +553,7 @@ class VoiceService:
         (dest / "profile.yaml").write_text(
             yaml.safe_dump(prof.to_yaml_dict(), allow_unicode=True, sort_keys=False), encoding="utf-8"
         )
+        self._audit("voix_clonee", vid, identity, consent)
         log.info(
             "Voix clonée créée : %s (%.0f s de référence, extrait non conservé)", vid, len(reference) / sample_rate
         )

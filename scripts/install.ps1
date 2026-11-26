@@ -25,7 +25,7 @@ if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) { $index = "https://do
 Retry { & $pip -m pip install --retries 20 --timeout 60 torch --index-url $index }
 
 Step "4/6 Dépendances"
-Retry { & $pip -m pip install --retries 20 --timeout 60 numpy scipy pyyaml psutil PySide6-Essentials sounddevice onnxruntime }
+Retry { & $pip -m pip install --retries 20 --timeout 60 numpy scipy pyyaml psutil PySide6-Essentials sounddevice onnxruntime audioseal omegaconf einops }
 & $pip -m pip install -q --no-deps -e .
 
 Step "5/6 Modèles IA (~900 Mo, licences MIT, vérifiés SHA-256)"

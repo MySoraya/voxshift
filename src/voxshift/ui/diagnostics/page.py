@@ -57,7 +57,11 @@ class DiagnosticsPage(QWidget):
         b_bench.clicked.connect(self.bench)
         b_exp = QPushButton("Exporter le rapport…")
         b_exp.clicked.connect(self.export)
-        for b in (b_sha, b_sig, b_bench, b_exp, self.b_run):
+        b_audit = QPushButton("Registre d'audit…")
+        b_audit.clicked.connect(self.audit)
+        b_wm = QPushButton("Vérifier un fichier (tatouage)…")
+        b_wm.clicked.connect(self.check_watermark)
+        for b in (b_sha, b_sig, b_bench, b_audit, b_wm, b_exp, self.b_run):
             top.addWidget(b)
         root.addLayout(top)
         root.addWidget(
@@ -191,6 +195,54 @@ class DiagnosticsPage(QWidget):
                 self.report.to_json() if path.endswith(".json") else self.report.to_text(), encoding="utf-8"
             )
             self.ctrl.status(f"Rapport exporté : {path}")
+
+    def audit(self) -> None:
+        r = self.app.audit.verify()
+        msg = (
+            f"Registre intègre : {r.entries} entrée(s), aucune modification détectée."
+            if r.ok
+            else f"REGISTRE ALTÉRÉ à l'entrée {r.first_invalid} : {r.reason}."
+        )
+        box = QMessageBox(
+            QMessageBox.Information if r.ok else QMessageBox.Critical,
+            "Registre d'audit",
+            msg + "\n\nExporter le registre en CSV ?",
+            QMessageBox.Yes | QMessageBox.No,
+            self,
+        )
+        if box.exec() == QMessageBox.Yes:
+            path, _ = QFileDialog.getSaveFileName(
+                self, "Exporter le registre", str(Path.home() / "registre_voxshift.csv"), "CSV (*.csv)"
+            )
+            if path:
+                self.app.audit.export_csv(Path(path))
+                self.ctrl.status(f"Registre exporté : {path}")
+
+    def check_watermark(self) -> None:
+        from voxshift.audio.audio_io import read_wav
+
+        path, _ = QFileDialog.getOpenFileName(self, "Fichier à vérifier", str(Path.home()), "Audio WAV (*.wav)")
+        if not path:
+            return
+
+        def work():
+            x, sr = read_wav(Path(path), 48000)
+            return self.app.watermarker().detect(x, sr)
+
+        run_async(
+            work,
+            lambda d: QMessageBox.information(
+                self,
+                "Tatouage",
+                (
+                    "Fichier TATOUÉ : produit ou transformé par VoxShift"
+                    if d.watermarked
+                    else "Aucune marque VoxShift détectée"
+                )
+                + f"\n(probabilité {d.probability:.3f})",
+            ),
+            lambda e: QMessageBox.warning(self, "Tatouage", error_text(e)),
+        )
 
     def _reload_logs(self) -> None:
         mh = get_memory_handler()

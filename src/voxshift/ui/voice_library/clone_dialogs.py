@@ -276,7 +276,7 @@ class ConvertDialog(QDialog):
         )
         if path:
             try:
-                export_audio(Path(path), self.result, 48000)
+                export_audio(Path(path), self.app.finalize_export(self.result, "voix clonée"), 48000)
                 self.ctrl.status(f"Enregistré : {path}")
             except Exception as exc:
                 QMessageBox.warning(self, "Enregistrer", error_text(exc))

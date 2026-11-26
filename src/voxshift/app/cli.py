@@ -142,6 +142,7 @@ def cmd_convert(args) -> int:
     x, name = _load_input(args, app.paths)
     t0 = time.perf_counter()
     y = app.preview(args.voice, x)
+    y = app.finalize_export(y, "conversion de fichier")
     dt = time.perf_counter() - t0
     write_wav(Path(args.output), y, 48000)
     print(f"{name} → {args.output} ({len(x) / 48000:.1f} s audio traités en {dt:.1f} s, voix {args.voice})")
@@ -433,6 +434,7 @@ def cmd_clone(args) -> int:
     t0 = time.perf_counter()
     y = app.voices.clone_convert(prof, x, 48000, progress=lambda f: print(f"\r  conversion {f * 100:5.1f} %", end=""))
     print()
+    y = app.finalize_export(y, "voix clonée")
     out = export_audio(Path(args.output), y, 48000)
     print(f"{len(x) / 48000:.1f} s converties en {time.perf_counter() - t0:.1f} s → {out}")
     return 0
@@ -453,6 +455,44 @@ def cmd_control(args) -> int:
     print(
         {"bypass": "Bascule voix originale / transformée envoyée.", "call": "Bascule Mode appel envoyée."}[args.action]
     )
+    return 0
+
+
+def cmd_watermark(args) -> int:
+    """Tatouage AudioSeal : vérifier si un fichier a été produit par VoxShift, ou tatouer un fichier."""
+    from voxshift.audio.audio_io import read_wav, write_wav
+
+    app = _app()
+    wm = app.watermarker()
+    x, sr = read_wav(Path(args.input), 48000)
+    if args.action == "detect":
+        d = wm.detect(x, sr)
+        verdict = "TATOUÉ (transformé par VoxShift)" if d.watermarked else "aucune marque VoxShift détectée"
+        print(f"{Path(args.input).name} : {verdict} — probabilité {d.probability:.3f}")
+        return 0
+    if not args.output:
+        print("Indiquez le fichier de sortie.")
+        return 1
+    write_wav(Path(args.output), wm.embed(x, sr), sr)
+    print(f"Fichier tatoué : {args.output}")
+    return 0
+
+
+def cmd_audit(args) -> int:
+    """Registre d'audit : afficher, vérifier l'intégrité, exporter en CSV."""
+    app = _app()
+    if args.action == "verify":
+        r = app.audit.verify()
+        print(
+            f"{'✔ intègre' if r.ok else '✖ ALTÉRÉ'} — {r.entries} entrée(s)"
+            + (f", problème à l'entrée {r.first_invalid} : {r.reason}" if not r.ok else "")
+        )
+        return 0 if r.ok else 2
+    if args.action == "export":
+        print(f"Exporté : {app.audit.export_csv(Path(args.output or 'audit_voxshift.csv'))}")
+        return 0
+    for e in app.audit.entries()[-args.last :]:
+        print(f"{e['seq']:5d} {e['time']} {e['event']:24s} {json.dumps(e['details'], ensure_ascii=False)}")
     return 0
 
 
@@ -567,6 +607,18 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--record", type=float, help="enregistrer N secondes au micro")
     v.add_argument("output", help="fichier de sortie (.wav, .ogg pour WhatsApp, .mp3)")
     v.set_defaults(fn=cmd_clone)
+
+    p = sub.add_parser("watermark", help="tatouage AudioSeal : detect | embed")
+    p.add_argument("action", choices=["detect", "embed"])
+    p.add_argument("input")
+    p.add_argument("output", nargs="?")
+    p.set_defaults(fn=cmd_watermark)
+
+    p = sub.add_parser("audit", help="registre d'audit : show | verify | export")
+    p.add_argument("action", choices=["show", "verify", "export"])
+    p.add_argument("output", nargs="?", help="fichier CSV (export)")
+    p.add_argument("--last", type=int, default=30)
+    p.set_defaults(fn=cmd_audit)
 
     p = sub.add_parser("control", help="piloter l'interface lancée (raccourcis clavier)")
     p.add_argument(

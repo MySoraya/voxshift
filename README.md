@@ -15,6 +15,7 @@ Tout reste sur votre machine : pas de cloud, pas de compte, aucun enregistrement
 | 📞 Mode appel | un clic : micro prêt pour Chrome, micro d'origine restauré à l'arrêt |
 | 🔇 Réduction de bruit | ≈ −10 dB de bruit de fond, voix préservée |
 | 🤝 Clonage avec consentement | fiche de consentement obligatoire, seule l'empreinte vocale est conservée |
+| 🕶️ Anonymisation protégée | voix anonymisées, tatouage AudioSeal des fichiers, registre d'audit infalsifiable ([détails](docs/ANONYMISATION.md)) |
 | 🔒 Modèles sécurisés | `weights_only` + SHA-256, fichiers piégés refusés |
 
 ## Installation sous Windows

@@ -1,0 +1,14 @@
+id: anonyme-ia
+name: Anonyme — IA (protection renforcée)
+category: Anonymisation
+description: >-
+  Pour témoins, sources, victimes ou appels sensibles : toute voix est convertie vers une même voix neutre, puis
+  légèrement modifiée au hasard à chaque session. Les paroles et le rythme sont conservés, l'identité est masquée.
+engine: anon-ia
+fallback:
+  engine: anon-mcadams
+  params: {}
+identity: none
+license: "LLVC (MIT, Koe AI) + traitement VoxShift"
+block_ms: 80
+tags: [temps-reel-cpu, anonymisation]

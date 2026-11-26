@@ -92,7 +92,7 @@ if ! "$VENV/bin/python" -c "import torch" 2>/dev/null; then
   retry "$VENV/bin/pip" install --retries 20 --timeout 60 torch --index-url "$TORCH_INDEX"
 fi
 CONSTRAINT=""; [ -f requirements-lock.txt ] && CONSTRAINT="-c requirements-lock.txt"
-retry "$VENV/bin/pip" install --retries 20 --timeout 60 $CONSTRAINT numpy scipy pyyaml psutil PySide6-Essentials pytest pytest-qt pytest-timeout
+retry "$VENV/bin/pip" install --retries 20 --timeout 60 $CONSTRAINT numpy scipy pyyaml psutil PySide6-Essentials audioseal omegaconf einops pytest pytest-qt pytest-timeout
 "$VENV/bin/pip" install -q --retries 10 $CONSTRAINT onnxruntime || warn "onnxruntime non installé (optionnel)"
 "$VENV/bin/pip" install -q --no-deps -e .
 ok "VoxShift $("$VENV/bin/python" -c 'import voxshift;print(voxshift.__version__)') installé dans .venv"

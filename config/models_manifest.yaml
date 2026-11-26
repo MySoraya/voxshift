@@ -115,3 +115,19 @@ models:
         url: https://huggingface.co/myshell-ai/OpenVoiceV2/resolve/main/converter/checkpoint.pth
         size: 131320490
         sha256: 9652c27e92b6b2a91632590ac9962ef7ae2b712e5c5b7f4c34ec55ee2b37ab9e
+
+  audioseal:
+    title: "AudioSeal — tatouage audio invisible des enregistrements transformés"
+    required: true
+    license: "MIT (Meta)"
+    license_url: "https://huggingface.co/facebook/audioseal"
+    origin: "San Roman et al., « Proactive Detection of Voice Cloning with Localized Watermarking » (2024), Meta"
+    files:
+      - path: base/audioseal/generator_base.pth
+        url: https://huggingface.co/facebook/audioseal/resolve/main/generator_base.pth
+        size: 58805980
+        sha256: 7a845b5fbe9364a63a3909d8ab3fe064d13a76ae4c2e983573e08c69b7b51748
+      - path: base/audioseal/detector_base.pth
+        url: https://huggingface.co/facebook/audioseal/resolve/main/detector_base.pth
+        size: 34667641
+        sha256: 8a78e8a83584113523e161fc599fcab10fd0e94c04d2eb9d2fa1e9ec91ab69d9

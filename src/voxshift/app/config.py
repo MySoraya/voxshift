@@ -79,6 +79,8 @@ class RemoteConfig:
 class PrivacyConfig:
     allow_remote_audio: bool = False
     show_activation_warning: bool = True
+    watermark_exports: bool = True
+    audit_log: bool = True
 
 
 @dataclass

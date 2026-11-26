@@ -48,6 +48,8 @@ remote:
 privacy:
   allow_remote_audio: false   # l'audio ne quitte jamais la machine sans votre accord explicite
   show_activation_warning: true
+  watermark_exports: true     # tatouage AudioSeal des fichiers produits (preuve de transformation)
+  audit_log: true             # registre d'audit infalsifiable (aucune donnée audio)
 
 calibration:
   user_f0_hz: null            # hauteur moyenne de votre voix (mesurée dans le Studio)

@@ -211,6 +211,14 @@ def build_default_registry() -> EngineRegistry:
         )
     )
 
+    def anon_factory(method):
+        def factory(settings, params, context):
+            from voxshift.voice_engine.engines.anonymizer import build_anonymizer
+
+            return build_anonymizer(settings, method, context, params.get("seed"))
+
+        return factory
+
     def openvoice_factory(settings, params, context):
         from voxshift.core.exceptions import EngineUnavailableError
 
@@ -219,6 +227,28 @@ def build_default_registry() -> EngineRegistry:
             hint="Bibliothèque vocale > « Convertir… », ou voxshift-cli clone convert.",
         )
 
+    reg.register(
+        EngineInfo(
+            "anon-ia",
+            "Anonymisation IA",
+            True,
+            anon_factory("ia"),
+            llvc_availability,
+            default_block_ms=80,
+            description="Tous les locuteurs deviennent une même voix, avec un aléa propre à chaque session.",
+        )
+    )
+    reg.register(
+        EngineInfo(
+            "anon-mcadams",
+            "Anonymisation McAdams (non-IA)",
+            False,
+            anon_factory("mcadams"),
+            EngineAvailability.ok,
+            default_block_ms=40,
+            description="Déformation des formants (coefficient de McAdams) et de la hauteur, aléatoire par session.",
+        )
+    )
     reg.register(
         EngineInfo(
             "openvoice",

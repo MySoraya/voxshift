@@ -1,0 +1,11 @@
+id: anonyme-leger
+name: Anonyme — léger (sans IA)
+category: Anonymisation
+description: >-
+  Méthode de référence de la recherche (coefficient de McAdams) avec hauteur et timbre aléatoires par session.
+  Très peu gourmande ; masquage moins fort que la version IA.
+engine: anon-mcadams
+identity: none
+license: "VoxShift"
+block_ms: 40
+tags: [temps-reel-cpu, anonymisation]

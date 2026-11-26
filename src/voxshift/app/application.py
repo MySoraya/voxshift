@@ -52,6 +52,12 @@ class VoxShiftApplication:
         )
         self.pipeline = AudioPipeline(self.converter, self.bus, self.pipeline_options())
         self.perf = PerformanceMonitor()
+        from voxshift.services.audit_service import AuditLog
+
+        self.audit = AuditLog(self.paths.root / "audit" / "audit.jsonl")
+        self._watermarker = None
+        self.voices.audit = self.audit
+        self._subscribe_audit()
         self.current_profile: VoiceProfile | None = None
         self._torch_configured = False
         self._lock = threading.RLock()
@@ -87,6 +93,61 @@ class VoxShiftApplication:
             safety_ms=a.safety_ms,
             reconnect=a.reconnect,
         )
+
+    # ------------------------------------------------------- audit & tatouage
+    def _subscribe_audit(self) -> None:
+        def on(ev):
+            if not self.config.privacy.audit_log:
+                return
+            prof = self.current_profile
+            if ev.type == EventType.PIPELINE_STARTED:
+                self.audit.record(
+                    "transformation_demarree",
+                    voix=prof.id if prof else None,
+                    anonymisation=bool(prof and prof.category == "Anonymisation"),
+                    mode_appel=bool(getattr(self, "call_mode", False)),
+                )
+            elif ev.type == EventType.PIPELINE_STOPPED:
+                self.audit.record("transformation_arretee")
+            elif ev.type == EventType.VOICE_SELECTED:
+                self.audit.record("voix_selectionnee", voix=ev.get("profile"), moteur=ev.get("engine"))
+            elif ev.type == EventType.ENGINE_FALLBACK:
+                self.audit.record("repli_moteur", moteur=ev.get("engine"), raison=ev.get("reason"))
+
+        self.bus.subscribe("*", on)
+
+    def watermarker(self):
+        if self._watermarker is None:
+            from voxshift.voice_engine.watermark import Watermarker
+
+            self.ensure_torch()
+            mm = self.models
+            files = {f.path.rsplit("/", 1)[-1]: f for f in mm.entries["audioseal"].files}
+            self._watermarker = Watermarker(
+                mm.file_path(files["generator_base.pth"].path).parent,
+                files["generator_base.pth"].sha256,
+                files["detector_base.pth"].sha256,
+            )
+        return self._watermarker
+
+    def finalize_export(self, audio: np.ndarray, purpose: str) -> np.ndarray:
+        """Applique le tatouage (si activé et disponible) à un audio produit par VoxShift."""
+        marked = False
+        if self.config.privacy.watermark_exports and self.models.is_installed("audioseal"):
+            try:
+                audio = self.watermarker().embed(audio, self.config.audio.sample_rate)
+                marked = True
+            except Exception:
+                log.exception("Tatouage impossible : export sans marque")
+        if self.config.privacy.audit_log:
+            self.audit.record(
+                "export_audio",
+                usage=purpose,
+                duree_s=round(len(audio) / self.config.audio.sample_rate, 1),
+                tatouage=marked,
+                voix=self.current_profile.id if self.current_profile else None,
+            )
+        return audio
 
     # ---------------------------------------------------------------- voix
     def ensure_torch(self) -> None:
