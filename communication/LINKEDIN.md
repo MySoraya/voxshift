@@ -1,9 +1,44 @@
 # Kit LinkedIn — VoxShift
 
-Fichiers : `banniere_linkedin.png` et `technologies_linkedin.png` (1200×627, à publier ensemble), `capture_tableau_de_bord.png`,
+Fichiers : `anonymisation_linkedin.png`, `banniere_linkedin.png` et `technologies_linkedin.png` (1200×627, à publier ensemble), `capture_tableau_de_bord.png`,
 `capture_bibliotheque_vocale.png`, `capture_studio.png` (captures réelles de l'application).
 
-## Post (à copier)
+## Post principal (organisations et entrepreneurs) — à copier
+
+Images, dans cet ordre : `anonymisation_linkedin.png`, `banniere_linkedin.png`, `technologies_linkedin.png`.
+
+Combien de témoins se taisent par peur d'être reconnus à leur voix ? 🎙️
+
+J'ai voulu répondre à ce problème avec la technologie.
+
+Je vous présente VoxShift : une application qui transforme la voix en temps réel grâce à l'intelligence artificielle, directement sur un ordinateur portable ordinaire, sans carte graphique.
+
+🕶️ Sa fonction phare : l'anonymisation protégée.
+Une ONG, une radio ou une ligne d'écoute peut donner la parole à une victime, une source ou un témoin, sans que l'on puisse reconnaître sa voix. Les mots, le rythme et l'émotion restent ; l'identité disparaît.
+
+Ce que j'ai mesuré (et pas seulement promis) :
+🔹 La voix anonymisée ressemble moins à la voix d'origine qu'une autre personne (0,37 contre 0,64 sur une échelle de ressemblance)
+🔹 Deux personnes différentes deviennent presque impossibles à distinguer (0,95)
+🔹 Temps réel sur un simple processeur : 46 ms de calcul pour 80 ms de son
+🔹 Chaque fichier produit porte une marque invisible qui prouve qu'il a été transformé, et elle résiste à la compression de WhatsApp
+🔹 Un registre d'audit où toute modification est détectée, pour rendre des comptes aux partenaires et à l'autorité de protection des données
+
+Et pour les appels : un micro virtuel en un clic, utilisable avec WhatsApp Web, Google Meet ou Discord. Le traitement est 100 % local : la voix n'est jamais envoyée à un serveur pour être transformée.
+
+🧠 Construit sur des modèles open source (LLVC, RVC, OpenVoice, AudioSeal de Meta), avec Python, PyTorch et Qt, et vérifié par 69 tests automatisés.
+
+👉 Je cherche une organisation partenaire pour un pilote gratuit d'un mois : ONG, radio, ligne d'écoute ou centre d'appels. Écrivez-moi en message privé.
+
+Lien du projet en commentaire.
+
+#Niger #IntelligenceArtificielle #ProtectionDesDonnées #Innovation #ONG #Médias #OpenSource #TechAfrique
+
+## Premier commentaire (à publier juste après)
+
+Le code et l'installateur : https://github.com/MySoraya/voxshift
+Disponible sous Linux, version Windows en préparation.
+
+## Ancien post (version grand public)
 
 J'ai passé un appel WhatsApp avec une voix qui n'était pas la mienne… et tout tournait sur mon petit portable, sans carte graphique. 🎙️
 
@@ -37,6 +72,7 @@ Ce projet m'a appris énormément : traitement du signal, IA, audio sous Linux�
 #Niger #IntelligenceArtificielle #OpenSource #PyTorch #Python #Linux #TechAfrique #MachineLearning
 
 ## Avant de publier
+- **Passer le dépôt GitHub en public** (sinon le lien du commentaire affiche une erreur 404).
 0. **Windows** : n'écrire « disponible sous Windows » qu'après un essai réel sur un PC Windows (voir docs/WINDOWS.md).
 1. **Mettre le code en ligne** (GitHub) avec une licence, sinon ne pas écrire « open source ». Joindre à la
    *release* le fichier `dist/VoxShift-0.2.0-installer.run` et son `.sha256`. Mettre le lien en premier commentaire.
