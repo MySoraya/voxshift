@@ -54,7 +54,7 @@ class VoxShiftApplication:
         self.perf = PerformanceMonitor()
         from voxshift.services.audit_service import AuditLog
 
-        self.audit = AuditLog(self.paths.root / "audit" / "audit.jsonl")
+        self.audit = AuditLog(self.paths.audit_dir / "audit.jsonl")
         self._watermarker = None
         self.voices.audit = self.audit
         self._subscribe_audit()

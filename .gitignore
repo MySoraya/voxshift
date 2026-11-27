@@ -16,3 +16,4 @@ assets/samples/*.wav
 dist/
 build/
 dist/
+packaging/windows/voxshift.ico
