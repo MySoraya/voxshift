@@ -33,6 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     qapp.setDesktopFileName("voxshift")
     try:
         app = VoxShiftApplication(paths)
+        app.claim_instance()
     except Exception as exc:  # erreur fatale de démarrage : on l'affiche
         log.exception("Démarrage impossible")
         QMessageBox.critical(None, APP_NAME, f"VoxShift ne peut pas démarrer :\n{exc}")

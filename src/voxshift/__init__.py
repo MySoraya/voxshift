@@ -2,7 +2,7 @@
 
 import warnings as _warnings
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 APP_NAME = "VoxShift"
 APP_ID = "voxshift"
 

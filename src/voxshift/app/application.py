@@ -5,9 +5,7 @@ Utilisée à l'identique par l'interface graphique et la CLI.
 
 from __future__ import annotations
 
-import contextlib
 import logging
-import os
 import threading
 from pathlib import Path
 
@@ -15,6 +13,7 @@ import numpy as np
 
 from voxshift.app.config import ConfigStore, VoxShiftConfig
 from voxshift.audio.audio_pipeline import AudioPipeline, PipelineOptions
+from voxshift.core import instance
 from voxshift.core.events import EventBus, EventType
 from voxshift.core.exceptions import PrivacyError, VoxShiftError
 from voxshift.core.paths import Paths, get_paths
@@ -61,7 +60,6 @@ class VoxShiftApplication:
         self.current_profile: VoiceProfile | None = None
         self._torch_configured = False
         self._lock = threading.RLock()
-        self._write_pid()
 
     # --------------------------------------------------------------- config
     @property
@@ -255,20 +253,13 @@ class VoxShiftApplication:
             except Exception:
                 log.exception("Suppression du micro virtuel")
         self.converter.close()
-        self._remove_pid()
+        instance.release(self.pid_file)
 
     # ------------------------------------------------------------------ pid
     @property
     def pid_file(self) -> Path:
         return self.paths.run_dir / "voxshift.pid"
 
-    def _write_pid(self) -> None:
-        with contextlib.suppress(OSError):
-            self.pid_file.write_text(str(os.getpid()))
-
-    def _remove_pid(self) -> None:
-        try:
-            if self.pid_file.read_text().strip() == str(os.getpid()):
-                self.pid_file.unlink()
-        except OSError:
-            pass
+    def claim_instance(self) -> None:
+        """Déclare ce processus comme l'instance active (interface ou ``run`` ; jamais une commande ponctuelle)."""
+        instance.claim(self.pid_file)

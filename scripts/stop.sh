@@ -6,12 +6,15 @@ VENV="$ROOT/.venv"
 PIDF="$ROOT/run/voxshift.pid"
 export VOXSHIFT_HOME="$ROOT"
 
+# Vrai seulement si le numéro désigne bien VoxShift (il peut avoir été réattribué après un redémarrage)
+is_voxshift() { [ -r "/proc/$1/cmdline" ] && tr '\0' '\n' < "/proc/$1/cmdline" | head -3 | grep -qE '(^|/)voxshift(-cli)?$'; }
+
 if [ -f "$PIDF" ]; then
   PID="$(cat "$PIDF")"
-  if kill -0 "$PID" 2>/dev/null; then
+  if is_voxshift "$PID"; then
     kill -TERM "$PID"
-    for _ in $(seq 1 50); do kill -0 "$PID" 2>/dev/null || break; sleep 0.1; done
-    if kill -0 "$PID" 2>/dev/null; then
+    for _ in $(seq 1 50); do is_voxshift "$PID" || break; sleep 0.1; done
+    if is_voxshift "$PID"; then
       echo "Arrêt forcé (pid $PID)"; kill -KILL "$PID" 2>/dev/null || true
     fi
     echo "VoxShift arrêté."

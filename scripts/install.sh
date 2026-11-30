@@ -119,28 +119,8 @@ else
   echo "  (le micro virtuel sera créé au premier démarrage du traitement)"
 fi
 
-if [ "$DESKTOP" = 1 ] && ask "Ajouter VoxShift au menu des applications ?"; then
-  mkdir -p "$HOME/.local/share/applications"
-  cat > "$HOME/.local/share/applications/voxshift.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=VoxShift
-Comment=Transformation vocale en temps réel (micro virtuel)
-Exec=$ROOT/scripts/start.sh
-Icon=$ROOT/assets/voxshift.svg
-Terminal=false
-Categories=AudioVideo;Audio;
-Actions=call;bypass;
-
-[Desktop Action call]
-Name=Mode appel (marche/arrêt)
-Exec=$VENV/bin/voxshift-cli control call
-
-[Desktop Action bypass]
-Name=Voix originale / transformée
-Exec=$VENV/bin/voxshift-cli control bypass
-EOF
-  ok "raccourci créé"
+if [ "$DESKTOP" = 1 ] && ask "Ajouter VoxShift au menu des applications et sur le Bureau ?"; then
+  "$ROOT/scripts/create_shortcuts.sh" && ok "raccourcis créés"
 fi
 
 bold "8/8  Vérifications finales"

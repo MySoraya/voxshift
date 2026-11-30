@@ -10,7 +10,10 @@ VENV="$ROOT/.venv"
 RUN="$ROOT/run"; mkdir -p "$RUN" "$ROOT/logs"
 [ -x "$VENV/bin/python" ] || { echo "VoxShift n'est pas installé : ./scripts/install.sh"; exit 1; }
 
-if [ -f "$RUN/voxshift.pid" ] && kill -0 "$(cat "$RUN/voxshift.pid")" 2>/dev/null; then
+# Vrai seulement si le numéro désigne bien VoxShift (il peut avoir été réattribué après un redémarrage)
+is_voxshift() { [ -r "/proc/$1/cmdline" ] && tr '\0' '\n' < "/proc/$1/cmdline" | head -3 | grep -qE '(^|/)voxshift(-cli)?$'; }
+
+if [ -f "$RUN/voxshift.pid" ] && is_voxshift "$(cat "$RUN/voxshift.pid")"; then
   echo "VoxShift est déjà en cours d'exécution (pid $(cat "$RUN/voxshift.pid"))."; exit 0
 fi
 

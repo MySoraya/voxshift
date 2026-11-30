@@ -55,10 +55,28 @@ jobs:
           curl -sfL --retry 5 -o assets/samples/demo_voices_sp0307.wav "$B/Lab41-SRI-VOiCES-src-sp0307-ch127535-sg0042.wav"
       - name: "PyInstaller"
         run: pyinstaller packaging/windows/voxshift.spec --noconfirm --distpath dist/pyinstaller --workpath build/pyinstaller
-      - name: "Exécutable empaqueté (fumée)"
+      - name: "Exécutable : commandes, DSP puis conversion IA réelle (LLVC)"
+        shell: pwsh
+        env:
+          PYTHONUTF8: "1"
         run: |
-          dist\pyinstaller\VoxShift\voxshift-cli.exe voices
-          dist\pyinstaller\VoxShift\voxshift-cli.exe models list
+          $cli = "dist\pyinstaller\VoxShift\voxshift-cli.exe"
+          function Run { & $cli @args; if ($LASTEXITCODE -ne 0) { throw "échec : voxshift-cli $args" } }
+          Run voices
+          Run convert --voice dsp-feminin dsp.wav
+          Run models download llvc
+          Run convert --voice naturel-feminin ia.wav
+          foreach ($f in "dsp.wav", "ia.wav") { if ((Get-Item $f).Length -lt 100000) { throw "$f est vide" } }
+      - name: "Exécutable : la fenêtre s'ouvre et reste ouverte"
+        shell: pwsh
+        run: |
+          $log = "$env:LOCALAPPDATA\VoxShift\logs\voxshift.log"
+          $p = Start-Process "dist\pyinstaller\VoxShift\VoxShift.exe" -PassThru
+          Start-Sleep 40
+          if (Test-Path $log) { Get-Content $log -Tail 25 -Encoding utf8 }
+          if ($p.HasExited) { throw "VoxShift.exe s'est fermé (code $($p.ExitCode))" }
+          if (-not (Select-String -Path $log -Pattern "Interface d.marr.e" -Quiet)) { throw "interface non démarrée" }
+          Stop-Process -Id $p.Id -Force
       - name: "Inno Setup"
         shell: bash
         run: |

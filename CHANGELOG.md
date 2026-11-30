@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.3.1
+- Windows : installateur `VoxShift-Setup` (sans droits administrateur), construit et vérifié sur une machine Windows.
+- Données utilisateur séparées du programme sous Windows (`%LOCALAPPDATA%\VoxShift`).
+- Raccourcis dans le menu et sur le Bureau sous Linux (`scripts/create_shortcuts.sh`).
+- Correction : `stop` et `control` vérifient que le processus visé est bien VoxShift (numéro réattribué après un redémarrage).
+- Correction : une commande ponctuelle n'efface plus le numéro de l'interface en cours.
+
 ## 0.3.0
 - Mode anonymisation protégée : voix « Anonyme — IA » et « Anonyme — léger » (McAdams), paramètres aléatoires par session.
 - Tatouage AudioSeal des fichiers produits (résiste à la compression Opus), vérification `voxshift-cli watermark detect`.

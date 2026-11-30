@@ -20,6 +20,7 @@ import numpy as np
 
 from voxshift import __version__
 from voxshift.core.exceptions import VoxShiftError
+from voxshift.core.instance import running_pid
 from voxshift.core.logging import setup_logging
 from voxshift.core.paths import get_paths
 
@@ -303,6 +304,7 @@ def cmd_test_route(args) -> int:
 def cmd_run(args) -> int:
     """Traitement sans interface : micro → voix → micro virtuel, jusqu'à Ctrl+C ou `stop`."""
     app = _app()
+    app.claim_instance()
     app.devices.start_watching()
     stop = threading.Event()
     signal.signal(signal.SIGINT, lambda *a: stop.set())
@@ -445,13 +447,11 @@ def cmd_control(args) -> int:
     if not hasattr(signal, "SIGUSR1"):
         print("Commande indisponible sous Windows : utilisez l'icône VoxShift de la barre des tâches.")
         return 1
-    pid_file = get_paths().run_dir / "voxshift.pid"
-    try:
-        pid = int(pid_file.read_text().strip())
-        os.kill(pid, signal.SIGUSR1 if args.action == "bypass" else signal.SIGUSR2)
-    except (OSError, ValueError):
+    pid = running_pid(get_paths().run_dir / "voxshift.pid")
+    if pid is None:
         print("VoxShift n'est pas lancé (./scripts/start.sh).")
         return 1
+    os.kill(pid, signal.SIGUSR1 if args.action == "bypass" else signal.SIGUSR2)
     print(
         {"bypass": "Bascule voix originale / transformée envoyée.", "call": "Bascule Mode appel envoyée."}[args.action]
     )
@@ -498,17 +498,13 @@ def cmd_audit(args) -> int:
 
 def cmd_stop(args) -> int:
     pid_file = get_paths().run_dir / "voxshift.pid"
-    try:
-        pid = int(pid_file.read_text().strip())
-    except (OSError, ValueError):
+    pid = running_pid(pid_file)
+    if pid is None:
+        pid_file.unlink(missing_ok=True)
         print("Aucune instance VoxShift en cours.")
         return 0
-    try:
-        os.kill(pid, signal.SIGTERM)
-        print(f"Arrêt demandé à VoxShift (pid {pid}).")
-    except ProcessLookupError:
-        pid_file.unlink(missing_ok=True)
-        print("Instance déjà arrêtée (fichier pid nettoyé).")
+    os.kill(pid, signal.SIGTERM)
+    print(f"Arrêt demandé à VoxShift (pid {pid}).")
     return 0
 
 
