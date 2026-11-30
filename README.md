@@ -19,12 +19,12 @@ Tout reste sur votre machine : pas de cloud, pas de compte, aucun enregistrement
 | 🔒 Modèles sécurisés | `weights_only` + SHA-256, fichiers piégés refusés |
 
 ## Installation sous Windows
-Voir [docs/WINDOWS.md](docs/WINDOWS.md) : archive `VoxShift-0.2.0-windows.zip`, pilote VB-CABLE, `scripts\install.ps1`
-(portage écrit et testé par simulation, pas encore sur un vrai PC Windows).
+Télécharger `VoxShift-Setup-<version>.exe` (page *Releases*) et l'ouvrir : pas de droits administrateur. Pour les
+appels, installer aussi VB-CABLE. Guide et limites : [docs/WINDOWS.md](docs/WINDOWS.md).
 
 ## Installation sous Linux (un seul fichier)
 ```bash
-chmod +x VoxShift-0.2.0-installer.run && ./VoxShift-0.2.0-installer.run   # installe dans ~/VoxShift, sans sudo
+chmod +x VoxShift-0.3.1-installer.run && ./VoxShift-0.3.1-installer.run   # installe dans ~/VoxShift, sans sudo
 ```
 Le fichier (≈ 180 Ko) contient l'application ; PyTorch et les modèles IA (≈ 900 Mo) sont téléchargés pendant
 l'installation, avec reprise automatique et vérification SHA-256. Construire ce fichier : `./packaging/build_installer.sh`.
@@ -81,7 +81,7 @@ sert aux fichiers et messages, **pas aux appels en direct** (calcul 1 à 1,5× t
 
 ## Tests
 ```bash
-.venv/bin/python -m pytest                          # 58 tests (unitaires, audio, IA, interface)
+.venv/bin/python -m pytest                          # tests unitaires, audio, IA et interface
 # + 2 tests sur le vrai PipeWire (réussis le 2026-11-21) :
 VOXSHIFT_TEST_PIPEWIRE=1 .venv/bin/python -m pytest tests/integration/test_pipewire.py   # micro virtuel réel (temporaire)
 ```
