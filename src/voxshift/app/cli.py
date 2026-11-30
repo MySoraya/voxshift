@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from voxshift import __version__
+from voxshift.core.console import configure_console
 from voxshift.core.exceptions import VoxShiftError
 from voxshift.core.instance import running_pid
 from voxshift.core.logging import setup_logging
@@ -629,6 +630,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    configure_console()
     args = build_parser().parse_args(argv)
     setup_logging(get_paths().logs_dir, "DEBUG" if args.verbose else "WARNING", console=True)
     try:

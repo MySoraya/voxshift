@@ -83,3 +83,20 @@ def test_logs_never_contain_audio():
     rec = logging.LogRecord("t", logging.INFO, __file__, 1, "bloc %s %s", (np.zeros(10), b"\x00\x01"), None)
     PrivacyFilter().filter(rec)
     assert rec.getMessage() == f"bloc {REDACTED} {REDACTED}"
+
+
+# ------------------------------------------------------------------ console
+def test_console_windows_cp1252_does_not_crash_on_arrows(monkeypatch):
+    """Régression : sous Windows (console cp1252), afficher « → » faisait planter la commande."""
+    import io
+    import sys
+
+    from voxshift.core.console import configure_console
+
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+    monkeypatch.setattr(sys, "stderr", None)  # application Windows sans console
+    configure_console()
+    print("entrée.wav → sortie.wav ✔")
+    sys.stdout.flush()
+    assert "→ sortie.wav ✔" in raw.getvalue().decode("utf-8")

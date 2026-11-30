@@ -17,6 +17,7 @@ import ssl
 import sys
 import threading
 
+from voxshift.core.console import configure_console
 from voxshift.core.logging import setup_logging
 from voxshift.core.paths import get_paths
 from voxshift.remote import protocol as P
@@ -127,6 +128,7 @@ class InferenceServer(socketserver.ThreadingTCPServer):
 
 
 def main(argv: list[str] | None = None) -> int:
+    configure_console()
     ap = argparse.ArgumentParser(prog="voxshift-server", description="Serveur d'inférence VoxShift")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)

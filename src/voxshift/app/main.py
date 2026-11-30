@@ -9,9 +9,11 @@ import sys
 
 
 def main(argv: list[str] | None = None) -> int:
+    from voxshift.core.console import configure_console
     from voxshift.core.logging import setup_logging
     from voxshift.core.paths import get_paths
 
+    configure_console()
     paths = get_paths().ensure()
     setup_logging(paths.logs_dir, os.environ.get("VOXSHIFT_LOG", "INFO"))
     log = logging.getLogger("voxshift")

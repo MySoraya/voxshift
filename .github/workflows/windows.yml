@@ -25,7 +25,6 @@ jobs:
       - name: "Tests"
         env:
           QT_QPA_PLATFORM: offscreen
-          PYTHONUTF8: "1"
         run: pytest -q
       - name: "Ligne de commande (fumée)"
         run: |
@@ -57,8 +56,6 @@ jobs:
         run: pyinstaller packaging/windows/voxshift.spec --noconfirm --distpath dist/pyinstaller --workpath build/pyinstaller
       - name: "Exécutable : commandes, DSP puis conversion IA réelle (LLVC)"
         shell: pwsh
-        env:
-          PYTHONUTF8: "1"
         run: |
           $cli = "dist\pyinstaller\VoxShift\voxshift-cli.exe"
           function Run { & $cli @args; if ($LASTEXITCODE -ne 0) { throw "échec : voxshift-cli $args" } }

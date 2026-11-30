@@ -92,7 +92,7 @@ class DiagnosticService:
     def _system(self, rep: DiagnosticReport) -> None:
         osr = {}
         try:
-            for line in Path("/etc/os-release").read_text().splitlines():
+            for line in Path("/etc/os-release").read_text(encoding="utf-8").splitlines():
                 if "=" in line:
                     k, v = line.split("=", 1)
                     osr[k] = v.strip('"')
@@ -110,7 +110,7 @@ class DiagnosticService:
         hw = detect_hardware()
         cpu_name = ""
         try:
-            for line in Path("/proc/cpuinfo").read_text().splitlines():
+            for line in Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines():
                 if line.startswith("model name"):
                     cpu_name = line.split(":", 1)[1].strip()
                     break
