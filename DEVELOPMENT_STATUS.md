@@ -1,30 +1,21 @@
-# État du développement — 2026-11-21
+# État du projet — version 0.3.1
 
-## Opérationnel et vérifié (57 tests automatisés réussis, dont 2 sur le vrai PipeWire)
-- **Moteurs** : LLVC (IA, temps réel sur ce CPU : p95 38 ms / bloc 80 ms), RVC v2 (IA réelle, trop lente ici en
-  direct : RTF 3), DSP (hauteur/formants/robot, vérifié au demi-ton près), voix originale, mode distant (testé en local).
-- **Clonage sans entraînement** (OpenVoice V2) : consentement obligatoire, seule l'empreinte est stockée,
-  similarité mesurée 0,65 → 0,83, export Opus pour WhatsApp. Fichiers et messages uniquement sur ce matériel.
-- **Interface** PySide6 : tableau de bord, bibliothèque (préécoute, sélection, import, clonage, conversion, modèles),
-  studio, paramètres, diagnostic — tests pytest-qt hors écran.
-- **Audio** : capture/lecture libpulse-simple, inventaire pactl, branchement à chaud, reconnexion, tampons adaptatifs,
-  bypass sans coupure, arrêt propre ; **micro virtuel vérifié sur le vrai PipeWire** : vraie source visible par
-  Chrome, transmission de la voix transformée (DSP et IA LLVC), suppression et restauration exacte de la configuration.
-  Bogue trouvé et corrigé lors de ce test : propriétés de module mal entourées de guillemets (coupées au premier
-  espace) qui rendaient `pactl list` inutilisable ; nettoyage rendu indépendant du listing.
-- **Sécurité** : chargement `weights_only` (pickle malveillant refusé, testé), SHA-256, journaux sans audio,
-  aucun envoi distant sans accord explicite (testé), consentement pour les voix de personnes réelles (testé).
-- **Scripts** : install, uninstall, start, stop, diagnostics ; CLI complète ; documentation dans `docs/`.
+## Vérifié
+- **Linux (Ubuntu 24.04, PipeWire 1.0.5)** : appel WhatsApp Web réel avec la voix transformée ; micro virtuel testé
+  sur le vrai serveur audio (création, transmission, suppression, configuration restaurée).
+- **Windows** (machines de GitHub, à chaque envoi) : tests, construction, ouverture de la fenêtre, conversion IA réelle
+  avec l'exécutable, compilation de l'installateur.
+- **Moteurs** : LLVC temps réel sur CPU (p95 38 ms / bloc 80 ms), DSP, anonymisation IA et McAdams, RVC v2 et
+  OpenVoice V2 (fichiers sur CPU), tatouage AudioSeal (résiste à Opus 32 kbit/s), registre d'audit chaîné.
+- Tests automatisés : unitaires, audio, IA (modèles réels), interface hors écran, PipeWire réel (sur accord).
 
-## Non vérifié faute d'accord ou de matériel
-- **Appel WhatsApp Web réel** et stabilité sur plusieurs minutes avec Chrome en appel.
-- **GPU** : aucun disponible ; le mode distant et l'installation CUDA ne sont pas testés sur un vrai GPU.
+## Reste à valider
+- Windows sur un vrai PC : micro, VB-CABLE, appel WhatsApp.
+- Stabilité sur une longue durée (appel de plus de 30 minutes avec Chrome actif).
+- Qualité perçue (écoute par plusieurs personnes) ; l'anonymisation est mesurée avec un encodeur de timbre, pas un
+  système professionnel d'identification du locuteur.
 
-## Limites restantes
-- Sans GPU, une seule voix IA en direct (LLVC, féminine) ; les autres voix en direct sont DSP.
-- Voix clonée : fichiers uniquement sur ce portable ; en direct il faut une machine plus puissante (mode distant).
-- Pas d'entraînement RVC intégré (estimé 1 à 3 h sur ce CPU, non mesuré).
-
-## Où reprendre
-1. Appel réel WhatsApp Web, mesure `test-route` (latence de bout en bout), essai de 10 minutes.
-2. Option : pipeline d'entraînement RVC (fine-tuning) + serveur GPU pour le direct.
+## Pistes
+- Intégration centres d'appels (softphones SIP, voix de marque, console multi-postes).
+- Détection de voix synthétiques (lutte contre la fraude).
+- Interface en anglais et en haoussa.

@@ -48,9 +48,12 @@ ok "Python $PYV"
 $PY -c 'import venv, ensurepip' 2>/dev/null && ok "module venv" || { err "module venv absent"; MISSING_APT="python3-venv"; }
 
 bold "3/8  Audio (PipeWire / PulseAudio)"
+# Liste lue une fois : avec « pipefail », « ldconfig -p | grep -q » échoue quand grep s'arrête au premier résultat
+LIBS="$( (ldconfig -p 2>/dev/null || /sbin/ldconfig -p 2>/dev/null) || true)"
+has_lib() { grep -q "$1" <<< "$LIBS"; }
 MISSING_APT="${MISSING_APT:-}"
 command -v pactl >/dev/null && ok "pactl $(pactl --version | head -1 | awk '{print $2}')" || { err "pactl absent"; MISSING_APT="$MISSING_APT pulseaudio-utils"; }
-ldconfig -p | grep -q libpulse-simple.so.0 && ok "libpulse-simple" || { err "libpulse-simple absente"; MISSING_APT="$MISSING_APT libpulse0"; }
+has_lib libpulse-simple.so.0 && ok "libpulse-simple" || { err "libpulse-simple absente"; MISSING_APT="$MISSING_APT libpulse0"; }
 if pactl info >/dev/null 2>&1; then
   ok "serveur : $(LC_ALL=C.UTF-8 pactl info | sed -n 's/^Server Name: //p')"
 else
@@ -59,8 +62,8 @@ fi
 for u in pipewire pipewire-pulse wireplumber; do
   s="$(systemctl --user is-active "$u" 2>/dev/null || true)"; [ "$s" = active ] && ok "$u actif" || warn "$u : ${s:-inconnu}"
 done
-id -nG | tr ' ' '\n' | grep -qx audio && ok "membre du groupe audio" || ok "accès audio via la session utilisateur (groupe audio non requis avec PipeWire)"
-ldconfig -p | grep -q libxcb-cursor.so.0 || { warn "libxcb-cursor0 absente : nécessaire seulement pour Qt sous X11 (Wayland fonctionne sans)"; OPT_APT="libxcb-cursor0"; }
+grep -qx audio <<< "$(id -nG | tr ' ' '\n')" && ok "membre du groupe audio" || ok "accès audio via la session utilisateur (groupe audio non requis avec PipeWire)"
+has_lib libxcb-cursor.so.0 || { warn "libxcb-cursor0 absente : nécessaire seulement pour Qt sous X11 (Wayland fonctionne sans)"; OPT_APT="libxcb-cursor0"; }
 
 if [ -n "${MISSING_APT// /}" ] || [ -n "${OPT_APT:-}" ]; then
   echo "  Paquets système conseillés : ${MISSING_APT} ${OPT_APT:-}"

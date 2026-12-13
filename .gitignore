@@ -17,3 +17,5 @@ dist/
 build/
 dist/
 packaging/windows/voxshift.ico
+audit/
+communication/LINKEDIN.md

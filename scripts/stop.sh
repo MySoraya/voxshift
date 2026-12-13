@@ -26,6 +26,6 @@ else
   echo "Aucune instance VoxShift en cours."
 fi
 # Filet de sécurité : supprime un micro virtuel resté après un arrêt brutal
-if [ -x "$VENV/bin/voxshift-cli" ] && pactl list short modules 2>/dev/null | grep -q "voxshift_"; then
+if [ -x "$VENV/bin/voxshift-cli" ] && grep -q "voxshift_" <<< "$(pactl list short modules 2>/dev/null)"; then
   "$VENV/bin/voxshift-cli" vmic remove
 fi

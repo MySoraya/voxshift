@@ -77,12 +77,12 @@ sert aux fichiers et messages, **pas aux appels en direct** (calcul 1 à 1,5× t
 * [Guide utilisateur](docs/USER_GUIDE.md) · [WhatsApp Web et limites Linux](docs/WHATSAPP_WEB.md)
 * [Architecture technique](docs/ARCHITECTURE.md) · [Performances mesurées](docs/PERFORMANCE.md)
 * [Modèles, évaluation et licences](docs/MODELS_AND_LICENSES.md) · [Code tiers](THIRD_PARTY_NOTICES.md)
-* [État du développement](DEVELOPMENT_STATUS.md)
+* [État du projet](DEVELOPMENT_STATUS.md) · [Sécurité](SECURITY.md) · [Contribuer](CONTRIBUTING.md)
 
 ## Tests
 ```bash
 .venv/bin/python -m pytest                          # tests unitaires, audio, IA et interface
-# + 2 tests sur le vrai PipeWire (réussis le 2026-11-21) :
+# micro virtuel sur le vrai serveur audio (crée puis supprime un micro temporaire) :
 VOXSHIFT_TEST_PIPEWIRE=1 .venv/bin/python -m pytest tests/integration/test_pipewire.py   # micro virtuel réel (temporaire)
 ```
 
