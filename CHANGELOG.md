@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.3.2
+- Correction : l'installateur Linux signalait à tort `libpulse0` manquant (détection incompatible avec `pipefail`).
+  Installation vérifiée de bout en bout dans un dossier vierge.
+- Politique de sécurité (`SECURITY.md`), état du projet mis à jour.
+
 ## 0.3.1
 - Windows : installateur `VoxShift-Setup` (sans droits administrateur), construit et vérifié sur une machine Windows.
 - Données utilisateur séparées du programme sous Windows (`%LOCALAPPDATA%\VoxShift`).

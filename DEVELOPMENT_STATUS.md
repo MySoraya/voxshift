@@ -1,4 +1,4 @@
-# État du projet — version 0.3.1
+# État du projet — version 0.3.2
 
 ## Vérifié
 - **Linux (Ubuntu 24.04, PipeWire 1.0.5)** : appel WhatsApp Web réel avec la voix transformée ; micro virtuel testé

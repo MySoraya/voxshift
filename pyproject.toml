@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "voxshift"
-version = "0.3.1"
+version = "0.3.2"
 description = "Transformation vocale en temps réel pour Linux (PipeWire/PulseAudio) avec micro virtuel"
 readme = "README.md"
 requires-python = ">=3.10"

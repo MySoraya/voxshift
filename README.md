@@ -24,7 +24,7 @@ appels, installer aussi VB-CABLE. Guide et limites : [docs/WINDOWS.md](docs/WIND
 
 ## Installation sous Linux (un seul fichier)
 ```bash
-chmod +x VoxShift-0.3.1-installer.run && ./VoxShift-0.3.1-installer.run   # installe dans ~/VoxShift, sans sudo
+chmod +x VoxShift-0.3.2-installer.run && ./VoxShift-0.3.2-installer.run   # installe dans ~/VoxShift, sans sudo
 ```
 Le fichier (≈ 180 Ko) contient l'application ; PyTorch et les modèles IA (≈ 900 Mo) sont téléchargés pendant
 l'installation, avec reprise automatique et vérification SHA-256. Construire ce fichier : `./packaging/build_installer.sh`.
